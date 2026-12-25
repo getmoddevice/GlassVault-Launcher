@@ -118,6 +118,7 @@
     <string name="recovery_zero_billing">100% Local Encrypted Backup — Zero SMS or Paid SMTP</string>
     <string name="export_recovery_backup">Save Encrypted Backup</string>
     <string name="recovery_backup_help">The recovery key encrypts the complete media archive. Keep the key separately; use it as the archive password when importing on another install.</string>
+    <string name="archive_passphrase_help">Use a unique passphrase of at least 12 characters, or enter your 24-character Recovery Key to restore its backup.</string>
     <string name="recover_with_key">Unlock via Recovery Key</string>
 
     <!-- Hardening -->
