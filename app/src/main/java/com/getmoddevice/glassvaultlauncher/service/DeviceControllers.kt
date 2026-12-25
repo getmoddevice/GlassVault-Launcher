@@ -43,6 +43,7 @@ import com.getmoddevice.glassvaultlauncher.domain.model.LauncherAppInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import java.util.concurrent.atomic.AtomicBoolean
 
 class LauncherDeviceAdminReceiver : DeviceAdminReceiver()
 
