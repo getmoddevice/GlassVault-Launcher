@@ -11,6 +11,7 @@ GlassVault Launcher operates entirely on your device. It contains **no analytics
 - EXIF metadata (GPS coordinates, camera model, timestamps) is stripped prior to encryption where supported.
 - Vault content is decrypted into app memory when needed; the app does not write plaintext temporary files to shared storage.
 - Portable `.vault` files contain the vaulted media archive only (not app settings or the device Keystore key) and are encrypted with **PBKDF2-HMAC-SHA256 + AES-256-GCM** using a passphrase of at least 12 characters or the displayed Recovery Key.
+- The Vault locks when the user leaves the launcher for Home/Recents; system document-picker operations are allowed to complete their result callbacks.
 
 ## 3. Recovery & Optional Hints
 - Recovery Keys are generated locally via `SecureRandom` and stored solely as salted hashes.
