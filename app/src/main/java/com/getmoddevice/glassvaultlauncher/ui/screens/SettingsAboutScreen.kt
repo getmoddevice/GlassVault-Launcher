@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
@@ -29,6 +30,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +53,14 @@ import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
 import com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode
 import com.getmoddevice.glassvaultlauncher.ui.theme.GlassCard
 
+private fun Modifier.edgeScrims(surface: Color): Modifier = drawWithContent {
+    drawContent()
+    val top = 36.dp.toPx()
+    val bottom = 76.dp.toPx()
+    drawRect(Brush.verticalGradient(listOf(surface.copy(alpha = 0.92f), Color.Transparent), 0f, top), Offset.Zero, Size(size.width, top))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, surface.copy(alpha = 0.96f)), size.height - bottom, size.height), Offset(0f, size.height - bottom), Size(size.width, bottom))
+}
+
 @Composable
 fun SettingsAboutScreen(
     preferences: LauncherPreferences,
@@ -58,12 +73,23 @@ fun SettingsAboutScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isDark = when (preferences.themeMode) {
+        ThemeMode.DARK_GLASS -> true
+        ThemeMode.LIGHT -> false
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    val onSurface = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+    val onSurfaceSecondary = if (isDark) Color(0xFFCBD5E1) else Color(0xFF334155)
+    val scrimSurface = if (isDark) Color(0xFF05070A) else Color(0xFFF8FAFC)
+    val scrollState = rememberScrollState()
 
+    CompositionLocalProvider(LocalContentColor provides onSurface) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .verticalScroll(scrollState)
+            .edgeScrims(scrimSurface)
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
@@ -144,13 +170,13 @@ fun SettingsAboutScreen(
                         label = { Text(stringResource(R.string.drawer_horizontal)) }
                     )
                 }
-                Text(stringResource(R.string.settings_access_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.settings_access_hint), style = MaterialTheme.typography.bodySmall, color = onSurfaceSecondary)
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = onOpenStudio, colors = ButtonDefaults.buttonColors(containerColor = accentColor), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.nav_personalize)) }
-            Button(onClick = onOpenControl, colors = ButtonDefaults.buttonColors(containerColor = accentColor), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.nav_control_center)) }
+            Button(onClick = onOpenStudio, colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = onSurface), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.nav_personalize), color = onSurface) }
+            Button(onClick = onOpenControl, colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = onSurface), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.nav_control_center), color = onSurface) }
         }
 
         Button(
@@ -161,12 +187,12 @@ fun SettingsAboutScreen(
                     )
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = onSurface),
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Rounded.Home, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.set_default_launcher))
+            Text(stringResource(R.string.set_default_launcher), color = onSurface)
         }
 
         // About & Attribution Card
@@ -197,11 +223,6 @@ fun SettingsAboutScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text(
-                    text = stringResource(R.string.developer_credit_upload_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         painter = painterResource(id = R.drawable.getmoddevice_logo_upload),
@@ -220,22 +241,23 @@ fun SettingsAboutScreen(
                     GlassCard(modifier = Modifier.weight(1f), accentBorder = accentColor.copy(alpha = 0.3f)) {
                         Column(Modifier.padding(10.dp)) {
                             Text("GETMODDEVICE", fontWeight = FontWeight.Bold, color = accentColor)
-                            Text(stringResource(R.string.official_brand_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.official_brand_label), style = MaterialTheme.typography.labelSmall, color = onSurfaceSecondary)
                         }
                     }
                     GlassCard(modifier = Modifier.weight(1f), accentBorder = accentColor.copy(alpha = 0.3f)) {
                         Column(Modifier.padding(10.dp)) {
-                            Text("Md Jubair", fontWeight = FontWeight.Bold, color = Color(0xFFF8FAFC))
-                            Text(stringResource(R.string.founder_developer_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Md Jubair", fontWeight = FontWeight.Bold, color = onSurface)
+                            Text(stringResource(R.string.founder_developer_label), style = MaterialTheme.typography.labelSmall, color = onSurfaceSecondary)
                         }
                     }
                 }
                 Text(
                     text = stringResource(R.string.recovery_zero_billing),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = onSurfaceSecondary
                 )
             }
         }
+    }
     }
 }
