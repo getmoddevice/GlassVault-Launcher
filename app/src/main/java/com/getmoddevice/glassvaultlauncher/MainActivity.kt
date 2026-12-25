@@ -116,12 +116,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // Best-effort wallpaper sync: keep live system wallpaper visible in launcher surface.
-            // (OEMs may still cache recents thumbnails; fallback/limitation documented in HANDOFF.)
-            LaunchedEffect(prefs.homeWallpaperUri) {
-                // No-op hook: WallpaperBackground renders system/mesh fallback; explicit sync kept safe.
-            }
-
             // Device locale auto-sync: SYSTEM follows device locale; manual overrides only when selected.
             LaunchedEffect(prefs.language) {
                 val targetLocales = if (prefs.language == AppLanguage.SYSTEM) {

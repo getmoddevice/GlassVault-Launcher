@@ -3,7 +3,7 @@
     <string name="app_name">গ্লাসভল্ট লঞ্চার</string>
     <string name="developer_attribution">GETMODDEVICE — Md Jubair</string>
     <string name="developer_attribution_bn">Developed by Md Jubair</string>
-    <string name="developer_credit_upload_note">GETMODDEVICE লোগো এবং ব্যক্তিগত ছবি About সেকশনে যুক্ত করা হয়েছে।</string>
+    <string name="developer_credit_note">GETMODDEVICE লোগো এবং ডেভেলপারের ছবি About সেকশনে যুক্ত করা হয়েছে।</string>
     <string name="widget_description">GlassVault কুইক অ্যাকশন: হোম, ভল্ট, কন্ট্রোল সেন্টার</string>
     <string name="device_admin_desc">অনুরোধ করলে স্ক্রিন লক অ্যানিমেশন চালানো ও স্ক্রিন লক করার অনুমতি দেয়।</string>
 

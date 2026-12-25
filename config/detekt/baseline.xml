@@ -1,0 +1,139 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>ComplexCondition:LauncherPreferencesRepository.kt$LauncherPreferencesRepository$override.customLabel.isBlank() &amp;&amp; override.customHue == null &amp;&amp; override.disguisePreset == DisguisePreset.NONE &amp;&amp; override.overridePack == null</ID>
+    <ID>CyclomaticComplexMethod:AppFilterParser.kt$AppFilterParser$fun parse(xmlContent: String): AppFilterConfig</ID>
+    <ID>CyclomaticComplexMethod:GlassWidgets.kt$@Composable fun LockAnimationOverlay( animationStyle: LockAnimationStyle, reducedMotion: Boolean, meshPreset: MeshPreset, wallpaperUri: String?, blurRadius: Float, clockStyle: ClockStyle, language: AppLanguage, accentColor: Color, onDismiss: () -&gt; Unit )</ID>
+    <ID>CyclomaticComplexMethod:HomeAndDrawerScreen.kt$@Composable private fun HomeModeView( apps: List&lt;LoadedAppRecord&gt;, preferences: LauncherPreferences, accentColor: Color, sensorPitch: Float, sensorRoll: Float, onOpenDrawer: () -&gt; Unit, onOpenSettings: () -&gt; Unit, onOpenVault: () -&gt; Unit, onEditDockRole: (String) -&gt; Unit, onUpdateHomeWidgets: (List&lt;String&gt;) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:StudioScreen.kt$@Composable fun StudioScreen( preferences: LauncherPreferences, appFilter: AppFilterConfig, accentColor: Color, sensorPitch: Float, sensorRoll: Float, onSelectIconPack: (IconPackStyle) -&gt; Unit, onToggleParallax: (Boolean) -&gt; Unit, onImportAppFilter: (Uri) -&gt; Unit, onSelectHomeMesh: (MeshPreset) -&gt; Unit, onSelectLockMesh: (MeshPreset) -&gt; Unit, onSelectHomeWallpaper: (String?) -&gt; Unit, onSelectLockWallpaper: (String?) -&gt; Unit, onHomeBlurChange: (Float) -&gt; Unit, onLockBlurChange: (Float) -&gt; Unit, onSelectClockStyle: (ClockStyle) -&gt; Unit, onSelectLockAnim: (LockAnimationStyle) -&gt; Unit, onToggleReducedMotion: (Boolean) -&gt; Unit, onPreviewLock: () -&gt; Unit, onSelectCcTheme: (com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme) -&gt; Unit, onSelectCustomAccent: (Long) -&gt; Unit, onSelectCcLayout: (com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterLayout) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>CyclomaticComplexMethod:VaultScreen.kt$@Composable private fun VaultGateView( vaultState: VaultSecurityState, cooldownRemainingSec: Int, accentColor: Color, onAttemptUnlock: (String, Boolean, () -&gt; Unit) -&gt; Unit, onBiometricTrigger: () -&gt; Unit, onUnlockWithRecoveryKey: (String, () -&gt; Unit) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:ControlCenterSheet.kt$@Composable fun ControlCenterScreen( preferences: LauncherPreferences, tilesState: ControlTilesState, accentColor: Color, onSelectTheme: (ControlCenterTheme) -&gt; Unit, onSelectCustomAccent: (Long) -&gt; Unit, onSelectLayout: (ControlCenterLayout) -&gt; Unit, onTileClick: (String) -&gt; Unit, onBrightnessChange: (Float) -&gt; Unit, onVolumeChange: (Float) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:GlassWidgets.kt$@Composable fun ClockWidget( style: ClockStyle, language: AppLanguage, accentColor: Color, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:GlassWidgets.kt$@Composable fun GlassAppIcon( packageName: String, drawable: Drawable?, dominantHue: Float, packStyle: IconPackStyle, override: AppOverride?, parallaxEnabled: Boolean, sensorPitch: Float, sensorRoll: Float, size: Dp = 60.dp, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:HomeAndDrawerScreen.kt$@Composable private fun HomeModeView( apps: List&lt;LoadedAppRecord&gt;, preferences: LauncherPreferences, accentColor: Color, sensorPitch: Float, sensorRoll: Float, onOpenDrawer: () -&gt; Unit, onOpenSettings: () -&gt; Unit, onOpenVault: () -&gt; Unit, onEditDockRole: (String) -&gt; Unit, onUpdateHomeWidgets: (List&lt;String&gt;) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:SettingsAboutScreen.kt$@Composable fun SettingsAboutScreen( preferences: LauncherPreferences, accentColor: Color, onSelectLanguage: (AppLanguage) -&gt; Unit, onSelectThemeMode: (ThemeMode) -&gt; Unit, onSelectDrawerLayout: (com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode) -&gt; Unit, onOpenStudio: () -&gt; Unit, onOpenControl: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:StudioScreen.kt$@Composable fun StudioScreen( preferences: LauncherPreferences, appFilter: AppFilterConfig, accentColor: Color, sensorPitch: Float, sensorRoll: Float, onSelectIconPack: (IconPackStyle) -&gt; Unit, onToggleParallax: (Boolean) -&gt; Unit, onImportAppFilter: (Uri) -&gt; Unit, onSelectHomeMesh: (MeshPreset) -&gt; Unit, onSelectLockMesh: (MeshPreset) -&gt; Unit, onSelectHomeWallpaper: (String?) -&gt; Unit, onSelectLockWallpaper: (String?) -&gt; Unit, onHomeBlurChange: (Float) -&gt; Unit, onLockBlurChange: (Float) -&gt; Unit, onSelectClockStyle: (ClockStyle) -&gt; Unit, onSelectLockAnim: (LockAnimationStyle) -&gt; Unit, onToggleReducedMotion: (Boolean) -&gt; Unit, onPreviewLock: () -&gt; Unit, onSelectCcTheme: (com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme) -&gt; Unit, onSelectCustomAccent: (Long) -&gt; Unit, onSelectCcLayout: (com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterLayout) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:VaultScreen.kt$@Composable fun VaultScreen( vaultState: VaultSecurityState, preferences: LauncherPreferences, apps: List&lt;LoadedAppRecord&gt;, vaultMedia: List&lt;VaultMediaItem&gt;, intruderLogs: List&lt;IntruderLogEntry&gt;, generatedRecoveryKey: String?, cooldownRemainingSec: Int, accentColor: Color, onConfigureLock: (pin: String, pattern: String) -&gt; Unit, onAttemptUnlock: (secret: String, isPattern: Boolean, onFailed: () -&gt; Unit) -&gt; Unit, onBiometricSuccess: () -&gt; Unit, onUnlockWithRecoveryKey: (String, () -&gt; Unit) -&gt; Unit, onLockNow: () -&gt; Unit, onUnhidePackage: (String) -&gt; Unit, onHidePackage: (String) -&gt; Unit, onImportMedia: (Uri) -&gt; Unit, onLoadPreviewBitmap: suspend (String) -&gt; Bitmap?, onDeleteMedia: (String) -&gt; Unit, onExportVault: (Uri, String) -&gt; Unit, onImportVault: (Uri, String) -&gt; Unit, onRegenerateRecoveryKey: () -&gt; Unit, onSaveContactHint: (String) -&gt; Unit, onExportRecoveryBackup: (Uri, String, String) -&gt; Unit, onUpdateHardening: (flagSecure: Boolean?, recentsBlur: Boolean?, flipToLock: Boolean?, intruderSelfie: Boolean?) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:VaultScreen.kt$@Composable private fun MediaVaultTab( items: List&lt;VaultMediaItem&gt;, accentColor: Color, onImportMedia: (Uri) -&gt; Unit, onLoadPreviewBitmap: suspend (String) -&gt; Bitmap?, onDeleteItem: (String) -&gt; Unit, onExportVault: (Uri, String) -&gt; Unit, onImportVault: (Uri, String) -&gt; Unit )</ID>
+    <ID>LongMethod:VaultScreen.kt$@Composable private fun VaultGateView( vaultState: VaultSecurityState, cooldownRemainingSec: Int, accentColor: Color, onAttemptUnlock: (String, Boolean, () -&gt; Unit) -&gt; Unit, onBiometricTrigger: () -&gt; Unit, onUnlockWithRecoveryKey: (String, () -&gt; Unit) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LoopWithTooManyJumpStatements:GlassIconEngine.kt$GlassIconEngine$for</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$Text(stringResource(R.string.cc_layout_label), style = MaterialTheme.typography.labelLarge, color = accentColor)</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$Text(stringResource(R.string.cc_theme_label), style = MaterialTheme.typography.labelLarge, color = accentColor)</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$TileDef("battery", stringResource(R.string.tile_battery), Icons.Rounded.BatterySaver, tilesState.batterySaverEnabled)</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$TileDef("bluetooth", stringResource(R.string.tile_bluetooth), Icons.Rounded.Bluetooth, tilesState.bluetoothEnabled)</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$TileDef("data", stringResource(R.string.tile_mobile_data), Icons.Rounded.SignalCellularAlt, tilesState.mobileDataEnabled)</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$TileDef("flashlight", stringResource(R.string.tile_flashlight), Icons.Rounded.FlashlightOn, tilesState.flashlightEnabled)</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$TileDef("hotspot", stringResource(R.string.tile_hotspot), Icons.Rounded.WifiTethering, tilesState.hotspotEnabled)</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$TileDef("rotation", stringResource(R.string.tile_rotation), Icons.Rounded.ScreenRotation, tilesState.autoRotateEnabled)</ID>
+    <ID>MaxLineLength:ControlCenterSheet.kt$colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor, inactiveTrackColor = Color.White.copy(alpha = 0.25f))</ID>
+    <ID>MaxLineLength:GlassIconAndAppFilterTest.kt$GlassIconAndAppFilterTest$assertEquals("glass_settings", parsed.mappings["ComponentInfo{com.android.settings/com.android.settings.Settings}"])</ID>
+    <ID>MaxLineLength:GlassIconEngine.kt$GlassIconEngine$val</ID>
+    <ID>MaxLineLength:GlassWidgets.kt$blurRadius = if (animationStyle == LockAnimationStyle.GLASS_BLUR_FADE) blurRadius + (1f - p) * 14f else blurRadius</ID>
+    <ID>MaxLineLength:GlassWidgets.kt$end = Offset(c.x + (r * 0.5f * cos(hAngle)).toFloat(), c.y + (r * 0.5f * sin(hAngle)).toFloat())</ID>
+    <ID>MaxLineLength:GlassWidgets.kt$end = Offset(c.x + (r * 0.75f * cos(mAngle)).toFloat(), c.y + (r * 0.75f * sin(mAngle)).toFloat())</ID>
+    <ID>MaxLineLength:GlassWidgets.kt$end = Offset(c.x + (r * 0.85f * cos(sAngle)).toFloat(), c.y + (r * 0.85f * sin(sAngle)).toFloat())</ID>
+    <ID>MaxLineLength:GlassWidgets.kt$scaleY = if (p &lt; 0.7f &amp;&amp; animationStyle == LockAnimationStyle.CRT_OFF &amp;&amp; !reducedMotion) 0.12f + p else 1f</ID>
+    <ID>MaxLineLength:GlassWidgets.kt$translationY = if (animationStyle == LockAnimationStyle.SHUTTER_SLIDE &amp;&amp; !reducedMotion) -(1f - p) * 420f else 0f</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Box</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Box(modifier = Modifier.padding(4.dp).size(if (pagerState.currentPage == i) 8.dp else 6.dp).clip(CircleShape).background(if (pagerState.currentPage == i) accentColor else Color.White.copy(alpha = 0.35f)))</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Column</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$DockPickerDialog(role = role, apps = apps, accentColor = accentColor, onDismiss = { dockEditRole = null }, onPick = { pkg -&gt; onUpdateDockSlot(role, pkg); dockEditRole = null })</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$DockRow(apps = apps, dockSlots = preferences.dockSlots, accentColor = accentColor, sensorPitch = sensorPitch, sensorRoll = sensorRoll, onOpenDrawer = onOpenDrawer, onOpenVault = onOpenVault, onEditDockRole = onEditDockRole)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$GlassAppIcon(rec.info.packageName, rec.drawable, rec.dominantHue, com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle.VIVID_GLASS, null, false, 0f, 0f, size = 44.dp)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$GlassCard</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.padding(10.dp))</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$LazyVerticalGrid</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$OutlinedButton(onClick = onHideInVault, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.hide_in_vault)) }</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$OutlinedTextField(value = customLabel, onValueChange = { customLabel = it }, label = { Text(stringResource(R.string.custom_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Row</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Text(rec.info.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Text(stringResource(R.string.add_widget), color = Color.White, style = MaterialTheme.typography.labelMedium)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Text(stringResource(R.string.nav_drawer), color = Color.White, style = MaterialTheme.typography.labelSmall)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Text(stringResource(R.string.no_widgets), color = Color(0xFFCBD5E1), style = MaterialTheme.typography.labelSmall)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Text(text = displayName, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = Color(0xFFF8FAFC))</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$Text(when (preset) { DisguisePreset.NONE -&gt; stringResource(R.string.disguise_none); DisguisePreset.NOTES -&gt; stringResource(R.string.disguise_notes); DisguisePreset.CALCULATOR -&gt; stringResource(R.string.disguise_calc); DisguisePreset.CLOCK -&gt; stringResource(R.string.disguise_clock) }, maxLines = 1)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$confirmButton = { Button(onClick = { onSave(AppOverride(packageName = app.info.packageName, customLabel = customLabel.trim(), customHue = customHue, disguisePreset = disguise, overridePack = existing?.overridePack)) }, colors = ButtonDefaults.buttonColors(containerColor = accentColor)) { Text(stringResource(R.string.save_override)) } }</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$detectDragGestures { change, drag -&gt; change.consume(); offsetX += drag.x; offsetY += drag.y }</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$dismissButton = { Row { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_override)) }; TextButton(onClick = onDismiss) { Text("Cancel") } } }</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$effectiveLabel.contains(query, ignoreCase = true) || rec.info.packageName.contains(query, ignoreCase = true)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$modifier</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onAppClick(rec.info.packageName) }, onLongClick = { onAppLongPress(rec) }).padding(vertical = 4.dp)</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$private fun encodeWidgets(list: List&lt;WidgetState&gt;): List&lt;String&gt;</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$runCatching { WidgetState(p.getOrNull(0)?.toInt() ?: (1000+i), p.getOrNull(1)?.toInt() ?: 20, p.getOrNull(2)?.toInt() ?: (40+i*110), p.getOrNull(3)?.toInt() ?: 280, p.getOrNull(4)?.toInt() ?: 120, p.getOrNull(5) ?: "Widget ${i+1}") }.getOrNull()</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$slot.role == "browser" -&gt; context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$slot.role == "camera" -&gt; context.startActivity(Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$slot.role == "dialer" -&gt; context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$slot.role == "messages" -&gt; context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$title = { Text(stringResource(R.string.choose_dock_app, role.replaceFirstChar { it.uppercase() }), fontWeight = FontWeight.Bold) }</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$val</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$val next = widgets.toMutableList().also { it.removeAt(index) }</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$val next = widgets.toMutableList(); next[index] = w.copy(x = offsetX.roundToInt(), y = offsetY.roundToInt()); widgets = next; onUpdateHomeWidgets(encodeWidgets(next))</ID>
+    <ID>MaxLineLength:HomeAndDrawerScreen.kt$}</ID>
+    <ID>MaxLineLength:LauncherPreferencesRepository.kt$LauncherPreferencesRepository$suspend fun setHomeWidgets(widgets: List&lt;String&gt;)</ID>
+    <ID>MaxLineLength:LauncherViewModel.kt$LauncherViewModel$fun setControlCenterLayout(layout: ControlCenterLayout)</ID>
+    <ID>MaxLineLength:LauncherViewModel.kt$LauncherViewModel$fun setControlCenterTheme(theme: ControlCenterTheme)</ID>
+    <ID>MaxLineLength:LauncherViewModel.kt$LauncherViewModel$fun setDrawerLayoutMode(mode: com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode)</ID>
+    <ID>MaxLineLength:LauncherViewModel.kt$LauncherViewModel$if (opened) _statusBanner.value = getApplication&lt;Application&gt;().getString(com.getmoddevice.glassvaultlauncher.R.string.cc_safe_fallback_hint)</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$private</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$val shouldSecure = (vaultState.flagSecureEnabled &amp;&amp; activeTab == LauncherTab.VAULT) || vaultState.recentsBlurEnabled</ID>
+    <ID>MaxLineLength:SettingsAboutScreen.kt$Button(onClick = onOpenControl, colors = ButtonDefaults.buttonColors(containerColor = accentColor), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.nav_control_center)) }</ID>
+    <ID>MaxLineLength:SettingsAboutScreen.kt$Button(onClick = onOpenStudio, colors = ButtonDefaults.buttonColors(containerColor = accentColor), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.nav_personalize)) }</ID>
+    <ID>MaxLineLength:SettingsAboutScreen.kt$Row</ID>
+    <ID>MaxLineLength:SettingsAboutScreen.kt$Text("Logo integrated", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:SettingsAboutScreen.kt$Text("Portrait integrated", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:SettingsAboutScreen.kt$Text(stringResource(R.string.settings_access_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:SettingsAboutScreen.kt$onClick = { onSelectDrawerLayout(com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode.HORIZONTAL) }</ID>
+    <ID>MaxLineLength:SettingsAboutScreen.kt$onClick = { onSelectDrawerLayout(com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode.VERTICAL) }</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected = preferences.controlCenterLayout == l, onClick = { onSelectCcLayout(l) }, label = { Text(l.id) })</ID>
+    <ID>MaxLineLength:StudioScreen.kt$FilterChip(selected = preferences.controlCenterTheme == t, onClick = { onSelectCcTheme(t) }, label = { Text(controlThemeLabel(t)) })</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Row</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text("${stringResource(R.string.blur_intensity)}: ${blurRadius.toInt()}dp", style = MaterialTheme.typography.labelMedium)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(stringResource(R.string.cc_layout_label), style = MaterialTheme.typography.labelMedium, color = Color(0xFFE2E8F0))</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(stringResource(R.string.cc_theme_label), style = MaterialTheme.typography.titleMedium, color = accentColor)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(stringResource(R.string.clock_style_label), style = MaterialTheme.typography.titleMedium, color = accentColor)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(stringResource(R.string.icon_pack_title), style = MaterialTheme.typography.titleMedium, color = accentColor)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$Text(stringResource(R.string.lock_anim_label), style = MaterialTheme.typography.titleMedium, color = accentColor)</ID>
+    <ID>MaxLineLength:StudioScreen.kt$listOf(Color(preset.primaryHex), Color(preset.secondaryHex), Color(preset.tertiaryHex))</ID>
+    <ID>MaxLineLength:VaultScreen.kt$"${item.sizeBytes / 1024} KB • ${if (item.exifStripped) "EXIF Stripped" else "AES-256-GCM"}"</ID>
+    <ID>MaxLineLength:VaultScreen.kt$PatternGridInput(accentColor = accentColor, onPatternCompleted = { drawn -&gt; onAttemptUnlock(drawn, true) { errorMsg = failText } })</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text("${stringResource(R.string.vault_pattern_label)} (${pattern.length} nodes)", color = Color(0xFFE2E8F0))</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text("Encrypted stream decrypted in memory (${openPreview.sizeBytes} bytes, ${openPreview.mimeType})")</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(rec.info.packageName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.exif_stripped_badge), style = MaterialTheme.typography.labelSmall, color = accentColor)</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.recovery_key_title), style = MaterialTheme.typography.titleMedium, color = accentColor)</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.recovery_zero_billing), style = MaterialTheme.typography.labelSmall, color = accentColor)</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.streaming_decrypt_badge), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.vault_bio_not_available), style = MaterialTheme.typography.labelSmall, color = Color(0xFFCBD5E1))</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.vault_biometric_unlock), style = MaterialTheme.typography.labelSmall, color = Color(0xFFCBD5E1))</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.vault_choose_pin) + " / " + stringResource(R.string.vault_choose_pattern), color = Color(0xFFF8FAFC), fontWeight = FontWeight.SemiBold)</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.vault_pattern_label), color = Color(0xFFF8FAFC), fontWeight = FontWeight.Medium)</ID>
+    <ID>MaxLineLength:VaultScreen.kt$Text(stringResource(R.string.vault_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)</ID>
+    <ID>MaxLineLength:VaultScreen.kt$androidx.compose.material3.FilterChip(selected = !modePattern, onClick = { modePattern = false }, label = { Text(stringResource(R.string.vault_choose_pin)) })</ID>
+    <ID>MaxLineLength:VaultScreen.kt$androidx.compose.material3.FilterChip(selected = modePattern, onClick = { modePattern = true }, label = { Text(stringResource(R.string.vault_choose_pattern)) })</ID>
+    <ID>MaxLineLength:VaultScreen.kt$if</ID>
+    <ID>MaxLineLength:VaultScreen.kt$onUpdateHardening: (flagSecure: Boolean?, recentsBlur: Boolean?, flipToLock: Boolean?, intruderSelfie: Boolean?) -&gt; Unit</ID>
+    <ID>MaxLineLength:VaultScreen.kt$title = { Text(if (isExport) stringResource(R.string.export_vault_archive) else stringResource(R.string.import_vault_archive)) }</ID>
+    <ID>MaxLineLength:VaultScreen.kt$val</ID>
+    <ID>NestedBlockDepth:AppFilterParser.kt$AppFilterParser$fun parse(parser: XmlPullParser): AppFilterConfig</ID>
+    <ID>NestedBlockDepth:AppFilterParser.kt$AppFilterParser$fun parse(xmlContent: String): AppFilterConfig</ID>
+    <ID>ReturnCount:AppFilterParser.kt$AppFilterParser$fun parse(xmlContent: String): AppFilterConfig</ID>
+    <ID>ReturnCount:DeviceControllers.kt$IntruderSelfieCapture$@SuppressLint("MissingPermission") fun captureSilentFrontSnapshot(context: Context, onCaptured: (ByteArray?) -&gt; Unit)</ID>
+    <ID>ReturnCount:HomeAndDrawerScreen.kt$private fun effectiveAppLabel(original: String, override: AppOverride?): String</ID>
+    <ID>ReturnCount:MediaVaultRepository.kt$MediaVaultRepository$private fun stripExifInMemory(bytes: ByteArray, mimeType: String): Pair&lt;ByteArray, Boolean&gt;</ID>
+    <ID>ReturnCount:VaultCryptoEngine.kt$VaultCryptoEngine$fun verifySecret(candidate: String, storedSaltedHash: String): Boolean</ID>
+    <ID>ReturnCount:VaultScreen.kt$private fun hitPatternNode(pos: Offset, size: IntSize): Int?</ID>
+    <ID>TooManyFunctions:LauncherPreferencesRepository.kt$LauncherPreferencesRepository</ID>
+    <ID>TooManyFunctions:LauncherViewModel.kt$LauncherViewModel : AndroidViewModel</ID>
+    <ID>UnusedParameter:HomeAndDrawerScreen.kt$accentColor: Color</ID>
+    <ID>UnusedParameter:HomeAndDrawerScreen.kt$appFilter: AppFilterConfig</ID>
+    <ID>UnusedParameter:HomeAndDrawerScreen.kt$onOpenControlCenter: () -&gt; Unit</ID>
+    <ID>UnusedParameter:HomeAndDrawerScreen.kt$onOpenStudio: () -&gt; Unit</ID>
+    <ID>UnusedParameter:HomeAndDrawerScreen.kt$onTriggerLock: () -&gt; Unit</ID>
+    <ID>UnusedParameter:StudioScreen.kt$onSelectCustomAccent: (Long) -&gt; Unit</ID>
+    <ID>UnusedPrivateProperty:GlassWidgets.kt$val scaleYVal = when { reducedMotion -&gt; 1f animationStyle == LockAnimationStyle.CRT_OFF -&gt; (1f - (p * 0.92f).coerceAtMost(0.92f)) animationStyle == LockAnimationStyle.RIPPLE_COLLAPSE -&gt; 1f - p * 0.15f else -&gt; 1f }</ID>
+  </CurrentIssues>
+</SmellBaseline>
