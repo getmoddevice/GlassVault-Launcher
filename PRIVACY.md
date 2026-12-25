@@ -17,7 +17,7 @@ GlassVault Launcher operates entirely on your device. It contains **no analytics
 - Optional Email/Phone hints stay in app-private local preferences. Recovery exports are encrypted media archives that you save to a location you choose; they do not restore launcher settings or the original device Keystore key. No SMS or SMTP service is used.
 
 ## 4. Camera & Sensor Usage
-- **Gyroscope / Accelerometer:** Used in-memory for 3D icon parallax and optional Flip-to-Lock. Listeners run only while the launcher is foregrounded and a relevant feature is enabled.
+- **Accelerometer:** Used in-memory for 3D icon parallax and optional Flip-to-Lock. Listeners run only while the launcher is foregrounded and a relevant feature is enabled.
 - **Camera:** CAMERA permission is requested when the flashlight control or the opt-in Intruder Selfie feature needs it. Front-camera capture is disabled by default; if enabled, one capture is attempted on the third consecutive failed Vault unlock and saved only in app-private encrypted storage using AES-256-GCM.
 
 ## 5. Non-Root App Hiding Transparency
