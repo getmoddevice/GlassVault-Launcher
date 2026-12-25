@@ -261,6 +261,7 @@ class MainActivity : AppCompatActivity() {
                                     modifier = contentMod
                                 )
                                 LauncherTab.VAULT -> VaultScreen(
+                                    activity = this@MainActivity,
                                     vaultState = vaultState,
                                     preferences = prefs,
                                     apps = apps,
