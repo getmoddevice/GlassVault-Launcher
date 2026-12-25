@@ -41,6 +41,7 @@ import com.getmoddevice.glassvaultlauncher.domain.model.ControlTilesState
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherAppInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 class LauncherDeviceAdminReceiver : DeviceAdminReceiver()
 
@@ -254,6 +255,9 @@ class SensorParallaxController(
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private val accelSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private var lastFaceDownMs = 0L
+    private var lastTiltDispatchMs = 0L
+    private var lastPitch = 0f
+    private var lastRoll = 0f
     var flipToLockEnabled: Boolean = true
 
     fun start() {
@@ -274,7 +278,16 @@ class SensorParallaxController(
 
         val roll = (x / 9.81f).coerceIn(-1f, 1f) * 10f
         val pitch = ((y - 4.5f) / 9.81f).coerceIn(-1f, 1f) * 10f
-        onTiltChanged(pitch, -roll)
+        val now = android.os.SystemClock.elapsedRealtime()
+        // Limit UI-driven parallax invalidations to ~20fps and ignore sub-pixel sensor noise.
+        if (now - lastTiltDispatchMs >= 50L &&
+            (abs(pitch - lastPitch) >= 0.25f || abs(roll - lastRoll) >= 0.25f)
+        ) {
+            lastTiltDispatchMs = now
+            lastPitch = pitch
+            lastRoll = roll
+            onTiltChanged(pitch, -roll)
+        }
 
         if (flipToLockEnabled && z < -8.6f) {
             val now = System.currentTimeMillis()
