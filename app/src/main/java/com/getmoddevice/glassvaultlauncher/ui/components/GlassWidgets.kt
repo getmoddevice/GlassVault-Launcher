@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -245,11 +246,41 @@ fun WallpaperBackground(
         } else {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(wallpaperUri))?.use { stream ->
-                        BitmapFactory.decodeStream(stream)
+                    val uri = Uri.parse(wallpaperUri)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, bounds)
+                    }
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                        null
+                    } else {
+                        val maxDimension = maxOf(
+                            context.resources.displayMetrics.widthPixels,
+                            context.resources.displayMetrics.heightPixels
+                        ).coerceIn(1080, 2560)
+                        var sampleSize = 1
+                        while (bounds.outWidth / sampleSize > maxDimension ||
+                            bounds.outHeight / sampleSize > maxDimension
+                        ) {
+                            sampleSize *= 2
+                        }
+                        val options = BitmapFactory.Options().apply {
+                            inSampleSize = sampleSize
+                            inPreferredConfig = Bitmap.Config.ARGB_8888
+                        }
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            BitmapFactory.decodeStream(stream, null, options)
+                        }
                     }
                 }.getOrNull()
             }
+        }
+    }
+
+    DisposableEffect(decodedBitmap) {
+        val bitmap = decodedBitmap
+        onDispose {
+            if (bitmap != null && !bitmap.isRecycled) bitmap.recycle()
         }
     }
 
