@@ -120,6 +120,7 @@
     <string name="recovery_zero_billing">১০০% লোকাল এনক্রিপ্টেড ব্যাকআপ — কোনো এসএমএস বা পেইড সার্ভিস নেই</string>
     <string name="export_recovery_backup">এনক্রিপ্টেড ব্যাকআপ সেভ</string>
     <string name="recovery_backup_help">রিকভারি কী দিয়ে সম্পূর্ণ মিডিয়া আর্কাইভ এনক্রিপ্ট হয়। কীটি আলাদা নিরাপদ স্থানে রাখুন; অন্য ইনস্টলে ইমপোর্টের সময় এটিই পাসওয়ার্ড হিসেবে দিন।</string>
+    <string name="archive_passphrase_help">কমপক্ষে ১২ অক্ষরের আলাদা পাসফ্রেজ দিন, অথবা ব্যাকআপ ফিরিয়ে আনতে আপনার ২৪-অক্ষরের Recovery Key দিন।</string>
     <string name="recover_with_key">রিকভারি কী দিয়ে আনলক</string>
 
     <!-- Hardening -->
