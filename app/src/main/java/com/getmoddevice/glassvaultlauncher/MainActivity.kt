@@ -78,10 +78,10 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: LauncherViewModel by viewModels()
     private val pendingTabState = mutableStateOf<LauncherTab?>(null)
 
-    override fun onStop() {
-        // Do not leave decrypted Vault access unlocked when the launcher goes to the background.
+    override fun onUserLeaveHint() {
+        // Home/Recents navigation should lock the Vault, but external document pickers must still return their result.
         viewModel.lockVaultNow()
-        super.onStop()
+        super.onUserLeaveHint()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
