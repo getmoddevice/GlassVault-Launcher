@@ -166,7 +166,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun refreshVaultInventory() {
         viewModelScope.launch {
-            _vaultMedia.value = mediaRepo.listMediaItems()
+            runCatching { mediaRepo.listMediaItems() }
+                .onSuccess { _vaultMedia.value = it }
+                .onFailure {
+                    _statusBanner.value = "Vault index could not be read safely: ${it.localizedMessage ?: "unknown error"}"
+                }
             _intruderLogs.value = mediaRepo.listIntruderLogs()
         }
     }
@@ -334,7 +338,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         } else {
             prefsRepo.recordAuthResult(success = false)
             val newFailCount = meta.failedAttempts + 1
-            if (meta.intruderSelfieOptIn && newFailCount >= 3) {
+            if (meta.intruderSelfieOptIn && newFailCount == 3) {
                 IntruderSelfieCapture.captureSilentFrontSnapshot(getApplication()) { bytes ->
                     mediaRepo.recordIntruderEvent(newFailCount, bytes)
                     refreshVaultInventory()
@@ -351,6 +355,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun unlockWithRecoveryKey(keyInput: String, onFailed: () -> Unit) = viewModelScope.launch {
+        if (_cooldownRemainingSec.value > 0) {
+            onFailed()
+            return@launch
+        }
         val meta = vaultMeta.value
         val normalized = crypto.normalizeRecoveryKey(keyInput)
         val ok = !meta.recoveryHash.isNullOrBlank() && crypto.verifySecret(normalized, meta.recoveryHash)
@@ -359,6 +367,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _isVaultUnlocked.value = true
             refreshVaultInventory()
         } else {
+            prefsRepo.recordAuthResult(success = false)
             onFailed()
         }
     }
