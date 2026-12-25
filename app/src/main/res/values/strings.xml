@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GlassVault Launcher</string>
+    <string name="developer_attribution">GETMODDEVICE — Md Jubair</string>
+    <string name="developer_attribution_bn">Developed by Md Jubair</string>
+    <string name="device_admin_desc">Allows GlassVault Launcher to trigger screen lock animations and lock the screen when requested.</string>
+
+    <!-- Navigation & Main Tabs -->
+    <string name="nav_home">Home</string>
+    <string name="nav_drawer">Apps</string>
+    <string name="nav_control_center">Control</string>
+    <string name="nav_personalize">Studio</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home & Search -->
+    <string name="search_apps_hint">Search apps…</string>
+    <string name="tap_to_lock">Tap to Lock</string>
+    <string name="swipe_control_center">Control Center</string>
+    <string name="open_vault">Privacy Vault</string>
+    <string name="hidden_apps_count">%1$d hidden</string>
+    <string name="no_apps_found">No matching apps found</string>
+    <string name="app_override_title">App Glass Override &amp; Disguise</string>
+    <string name="custom_label">Custom Display Name</string>
+    <string name="disguise_preset">Disguise Preset</string>
+    <string name="disguise_none">None (Original)</string>
+    <string name="disguise_notes">Notes</string>
+    <string name="disguise_calc">Calculator</string>
+    <string name="disguise_clock">Clock</string>
+    <string name="hide_in_vault">Hide in Vault</string>
+    <string name="unhide_app">Unhide App</string>
+    <string name="save_override">Save Override</string>
+    <string name="reset_override">Reset</string>
+
+    <!-- Icon Packs -->
+    <string name="icon_pack_title">3D Glass Icon Pack</string>
+    <string name="pack_vivid_glass">Vivid Glass</string>
+    <string name="pack_obsidian_mono">Obsidian Mono</string>
+    <string name="pack_neon_rim">Neon Rim</string>
+    <string name="pack_pastel_frost">Pastel Frost</string>
+    <string name="pack_adaptive_original">Adaptive Original</string>
+    <string name="import_appfilter">Import Local appfilter.xml</string>
+    <string name="appfilter_loaded">Icon mappings: %1$d</string>
+    <string name="parallax_tilt_label">3D Gyro &amp; Touch Parallax Tilt</string>
+
+    <!-- Control Center -->
+    <string name="cc_title">Glass Control Center</string>
+    <string name="cc_theme_label">Glass Color Theme</string>
+    <string name="cc_theme_aurora">Aurora Cyan</string>
+    <string name="cc_theme_emerald">Emerald Glass</string>
+    <string name="cc_theme_sunset">Sunset Coral</string>
+    <string name="cc_theme_violet">Royal Violet</string>
+    <string name="cc_theme_obsidian">Obsidian Clear</string>
+    <string name="cc_theme_custom">Custom Accent</string>
+    <string name="cc_layout_label">Layout Preset</string>
+    <string name="cc_layout_compact">Compact Grid</string>
+    <string name="cc_layout_sliders">Sliders First</string>
+    <string name="cc_layout_capsule">Capsule Dock</string>
+    <string name="tile_wifi">Wi-Fi</string>
+    <string name="tile_bluetooth">Bluetooth</string>
+    <string name="tile_mobile_data">Mobile Data</string>
+    <string name="tile_flashlight">Flashlight</string>
+    <string name="tile_dnd">Do Not Disturb</string>
+    <string name="tile_rotation">Auto-Rotate</string>
+    <string name="tile_battery">Battery Saver</string>
+    <string name="tile_hotspot">Hotspot</string>
+    <string name="slider_brightness">Brightness</string>
+    <string name="slider_volume">Media Volume</string>
+    <string name="cc_safe_fallback_hint">Opened system panel safely without privileged permissions.</string>
+
+    <!-- Wallpaper, Clocks & Lock Animations -->
+    <string name="studio_title">Studio</string>
+    <string name="wallpaper_home">Home Wallpaper</string>
+    <string name="wallpaper_lock">Lock Screen Wallpaper</string>
+    <string name="pick_gallery">Pick from Gallery</string>
+    <string name="blur_intensity">Auto-Blur Intensity</string>
+    <string name="mesh_generator">Procedural Mesh Generator</string>
+    <string name="clock_style_label">Clock Style</string>
+    <string name="clock_glass_stacked">Glass Stacked</string>
+    <string name="clock_minimal_pill">Minimal Pill</string>
+    <string name="clock_analog_chrono">Analog Chrono</string>
+    <string name="clock_editorial_split">Editorial Split</string>
+    <string name="clock_digital_matrix">Digital Matrix</string>
+    <string name="lock_anim_label">Lock Screen Animation</string>
+    <string name="lock_anim_crt">CRT Off</string>
+    <string name="lock_anim_blur">Glass Blur Fade</string>
+    <string name="lock_anim_shutter">Shutter Slide</string>
+    <string name="lock_anim_ripple">Ripple Collapse</string>
+    <string name="preview_lock_anim">Preview Lock Screen</string>
+    <string name="reduced_motion">Reduced Motion</string>
+
+    <!-- Privacy Vault -->
+    <string name="vault_title">Privacy Vault</string>
+    <string name="vault_locked_subtitle">Unlock with PIN, Pattern, or Biometrics</string>
+    <string name="vault_setup_title">Create Vault Lock</string>
+    <string name="vault_pin_label">PIN (4–8 digits)</string>
+    <string name="vault_pattern_label">3×3 Pattern</string>
+    <string name="vault_biometric_unlock">Unlock with Biometrics</string>
+    <string name="vault_cooldown_msg">Too many failed attempts. Try again in %1$ds.</string>
+    <string name="vault_invalid_auth">Incorrect credentials (%1$d/%2$d)</string>
+    <string name="vault_lock_now">Lock Vault</string>
+    <string name="vault_tab_apps">Hidden Apps</string>
+    <string name="vault_tab_media">Media Vault</string>
+    <string name="vault_tab_recovery">Recovery</string>
+    <string name="vault_tab_hardening">Hardening</string>
+    <string name="non_root_honest_note_title">Honest Non-Root Android Disclosure</string>
+    <string name="non_root_honest_note_body">Without root or Device Owner privileges, hiding an app removes it only from GlassVault Launcher (Home, Drawer &amp; Search). Android System Settings → Apps and Play Store continue to list installed packages.</string>
+
+    <!-- Media Vault & Recovery -->
+    <string name="import_media_vault">Encrypt &amp; Import Media</string>
+    <string name="export_vault_archive">Export .vault Archive</string>
+    <string name="import_vault_archive">Import .vault Archive</string>
+    <string name="exif_stripped_badge">EXIF Stripped • AES-256-GCM</string>
+    <string name="streaming_decrypt_badge">In-Memory Stream (No Temp File)</string>
+    <string name="recovery_key_title">Local 24-Char Recovery Key</string>
+    <string name="generate_recovery_key">Regenerate Key</string>
+    <string name="recovery_hint_label">Optional Local Email / Phone Hint</string>
+    <string name="recovery_zero_billing">100% Local Encrypted Backup — Zero SMS or Paid SMTP</string>
+    <string name="export_recovery_backup">Save Encrypted Backup</string>
+    <string name="recover_with_key">Unlock via Recovery Key</string>
+
+    <!-- Hardening -->
+    <string name="hardening_flag_secure">FLAG_SECURE (Block Vault Screenshots)</string>
+    <string name="hardening_recents_blur">Recent-Apps Privacy Blur Veil</string>
+    <string name="hardening_flip_lock">Flip-to-Lock (Face Down)</string>
+    <string name="hardening_intruder_selfie">Opt-in Intruder Selfie (On 3+ Fails)</string>
+    <string name="intruder_logs_title">Intruder Logs (%1$d)</string>
+
+    <!-- Settings & About -->
+    <string name="language_label">App Language</string>
+    <string name="lang_english">English</string>
+    <string name="lang_bangla">বাংলা</string>
+    <string name="theme_mode_label">Appearance Theme</string>
+    <string name="theme_dark_glass">Dark Glass</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
+    <string name="about_title">About GlassVault Launcher</string>
+    <string name="about_version">Version %1$s (Offline • Zero Billing)</string>
+    <string name="set_default_launcher">Set as Default Home Launcher</string>
+
+    <!-- Overhaul additions -->
+    <string name="lang_system">System (Auto)</string>
+    <string name="drawer_layout_label">App Drawer Layout</string>
+    <string name="drawer_vertical">Vertical</string>
+    <string name="drawer_horizontal">Horizontal</string>
+    <string name="dock_label">Dock (tap to change)</string>
+    <string name="choose_dock_app">Choose app for %1$s</string>
+    <string name="widgets_label">Widgets</string>
+    <string name="add_widget">Add Widget</string>
+    <string name="remove_widget">Remove</string>
+    <string name="no_widgets">No widgets yet. Add one to place it freely on the canvas.</string>
+    <string name="settings_access_hint">Tip: Tap &amp; hold an empty area on Home to open Launcher Settings. Swipe for Drawer/Vault.</string>
+    <string name="open_settings_gesture">Launcher Settings</string>
+    <string name="vault_choose_pin">PIN</string>
+    <string name="vault_choose_pattern">Pattern</string>
+    <string name="vault_use_biometric">Use Fingerprint</string>
+    <string name="vault_bio_not_available">Fingerprint unavailable on this device</string>
+    <string name="developer_credit_upload_note">GETMODDEVICE logo and personal portrait photo integrated in About section.</string>
+    <string name="widget_description">GlassVault quick actions: Home, Vault, Control Center</string>
+</resources>

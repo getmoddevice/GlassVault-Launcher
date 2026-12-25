@@ -1,0 +1,357 @@
+package com.getmoddevice.glassvaultlauncher.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.getmoddevice.glassvaultlauncher.R
+import com.getmoddevice.glassvaultlauncher.domain.model.AppFilterConfig
+import com.getmoddevice.glassvaultlauncher.domain.model.ClockStyle
+import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
+import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
+import com.getmoddevice.glassvaultlauncher.domain.model.LockAnimationStyle
+import com.getmoddevice.glassvaultlauncher.domain.model.MeshPreset
+import com.getmoddevice.glassvaultlauncher.ui.components.ClockWidget
+import com.getmoddevice.glassvaultlauncher.ui.components.GlassAppIcon
+import com.getmoddevice.glassvaultlauncher.ui.theme.GlassCard
+
+@Composable
+fun StudioScreen(
+    preferences: LauncherPreferences,
+    appFilter: AppFilterConfig,
+    accentColor: Color,
+    sensorPitch: Float,
+    sensorRoll: Float,
+    onSelectIconPack: (IconPackStyle) -> Unit,
+    onToggleParallax: (Boolean) -> Unit,
+    onImportAppFilter: (Uri) -> Unit,
+    onSelectHomeMesh: (MeshPreset) -> Unit,
+    onSelectLockMesh: (MeshPreset) -> Unit,
+    onSelectHomeWallpaper: (String?) -> Unit,
+    onSelectLockWallpaper: (String?) -> Unit,
+    onHomeBlurChange: (Float) -> Unit,
+    onLockBlurChange: (Float) -> Unit,
+    onSelectClockStyle: (ClockStyle) -> Unit,
+    onSelectLockAnim: (LockAnimationStyle) -> Unit,
+    onToggleReducedMotion: (Boolean) -> Unit,
+    onPreviewLock: () -> Unit,
+    onSelectCcTheme: (com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme) -> Unit,
+    onSelectCustomAccent: (Long) -> Unit,
+    onSelectCcLayout: (com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterLayout) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    val homePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            onSelectHomeWallpaper(uri.toString())
+        }
+    }
+    val lockPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            onSelectLockWallpaper(uri.toString())
+        }
+    }
+    val xmlPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onImportAppFilter(uri)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.studio_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+
+        // 3D Glass Icon Pack Section
+        GlassCard(accentBorder = accentColor.copy(alpha = 0.45f)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.icon_pack_title), style = MaterialTheme.typography.titleMedium, color = accentColor)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    listOf(
+                        "com.android.dialer" to 145f,
+                        "com.android.camera2" to 25f,
+                        "com.android.chrome" to 205f,
+                        "com.getmoddevice.vault" to 275f
+                    ).forEach { (pkg, hue) ->
+                        GlassAppIcon(
+                            packageName = pkg,
+                            drawable = null,
+                            dominantHue = hue,
+                            packStyle = preferences.iconPackStyle,
+                            override = null,
+                            parallaxEnabled = preferences.parallaxTiltEnabled,
+                            sensorPitch = sensorPitch,
+                            sensorRoll = sensorRoll,
+                            size = 54.dp
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconPackStyle.entries.forEach { pack ->
+                        FilterChip(
+                            selected = preferences.iconPackStyle == pack,
+                            onClick = { onSelectIconPack(pack) },
+                            label = { Text(iconPackLabel(pack)) }
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(stringResource(R.string.parallax_tilt_label), modifier = Modifier.weight(1f))
+                    Switch(checked = preferences.parallaxTiltEnabled, onCheckedChange = onToggleParallax)
+                }
+                OutlinedButton(
+                    onClick = { xmlPicker.launch(arrayOf("text/xml", "application/xml")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.UploadFile, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.import_appfilter))
+                }
+                Text(
+                    text = stringResource(R.string.appfilter_loaded, appFilter.mappings.size),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // Multi-color glass Control Center presets (functional)
+        GlassCard(accentBorder = accentColor.copy(alpha = 0.45f)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.cc_theme_label), style = MaterialTheme.typography.titleMedium, color = accentColor)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme.entries.forEach { t ->
+                        FilterChip(selected = preferences.controlCenterTheme == t, onClick = { onSelectCcTheme(t) }, label = { Text(controlThemeLabel(t)) })
+                    }
+                }
+                Text(stringResource(R.string.cc_layout_label), style = MaterialTheme.typography.labelMedium, color = Color(0xFFE2E8F0))
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterLayout.entries.forEach { l ->
+                        FilterChip(selected = preferences.controlCenterLayout == l, onClick = { onSelectCcLayout(l) }, label = { Text(l.id) })
+                    }
+                }
+            }
+        }
+
+        // Dual Wallpapers (Home & Lock)
+        WallpaperConfigCard(
+            title = stringResource(R.string.wallpaper_home),
+            selectedMesh = preferences.homeMeshPreset,
+            blurRadius = preferences.homeBlurRadius,
+            accentColor = accentColor,
+            onPickGallery = { homePicker.launch(arrayOf("image/*")) },
+            onSelectMesh = onSelectHomeMesh,
+            onBlurChange = onHomeBlurChange
+        )
+
+        WallpaperConfigCard(
+            title = stringResource(R.string.wallpaper_lock),
+            selectedMesh = preferences.lockMeshPreset,
+            blurRadius = preferences.lockBlurRadius,
+            accentColor = accentColor,
+            onPickGallery = { lockPicker.launch(arrayOf("image/*")) },
+            onSelectMesh = onSelectLockMesh,
+            onBlurChange = onLockBlurChange
+        )
+
+        // Clocks & Lock Animations
+        GlassCard(accentBorder = accentColor.copy(alpha = 0.45f)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.clock_style_label), style = MaterialTheme.typography.titleMedium, color = accentColor)
+                ClockWidget(
+                    style = preferences.clockStyle,
+                    language = preferences.language,
+                    accentColor = accentColor
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ClockStyle.entries.forEach { style ->
+                        FilterChip(
+                            selected = preferences.clockStyle == style,
+                            onClick = { onSelectClockStyle(style) },
+                            label = {
+                                Text(
+                                    when (style) {
+                                        ClockStyle.GLASS_STACKED -> stringResource(R.string.clock_glass_stacked)
+                                        ClockStyle.MINIMAL_PILL -> stringResource(R.string.clock_minimal_pill)
+                                        ClockStyle.ANALOG_CHRONO -> stringResource(R.string.clock_analog_chrono)
+                                        ClockStyle.EDITORIAL_SPLIT -> stringResource(R.string.clock_editorial_split)
+                                        ClockStyle.DIGITAL_MATRIX -> stringResource(R.string.clock_digital_matrix)
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.lock_anim_label), style = MaterialTheme.typography.titleMedium, color = accentColor)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LockAnimationStyle.entries.forEach { anim ->
+                        FilterChip(
+                            selected = preferences.lockAnimationStyle == anim,
+                            onClick = { onSelectLockAnim(anim) },
+                            label = {
+                                Text(
+                                    when (anim) {
+                                        LockAnimationStyle.CRT_OFF -> stringResource(R.string.lock_anim_crt)
+                                        LockAnimationStyle.GLASS_BLUR_FADE -> stringResource(R.string.lock_anim_blur)
+                                        LockAnimationStyle.SHUTTER_SLIDE -> stringResource(R.string.lock_anim_shutter)
+                                        LockAnimationStyle.RIPPLE_COLLAPSE -> stringResource(R.string.lock_anim_ripple)
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(stringResource(R.string.reduced_motion))
+                    Switch(checked = preferences.reducedMotion, onCheckedChange = onToggleReducedMotion)
+                }
+                Button(
+                    onClick = onPreviewLock,
+                    colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Lock, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.preview_lock_anim))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WallpaperConfigCard(
+    title: String,
+    selectedMesh: MeshPreset,
+    blurRadius: Float,
+    accentColor: Color,
+    onPickGallery: () -> Unit,
+    onSelectMesh: (MeshPreset) -> Unit,
+    onBlurChange: (Float) -> Unit
+) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = accentColor)
+                OutlinedButton(onClick = onPickGallery) {
+                    Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.pick_gallery))
+                }
+            }
+            Text(stringResource(R.string.mesh_generator), style = MaterialTheme.typography.labelMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MeshPreset.entries.forEach { preset ->
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(preset.primaryHex), Color(preset.secondaryHex), Color(preset.tertiaryHex))
+                                )
+                            )
+                            .border(
+                                width = if (selectedMesh == preset) 3.dp else 1.dp,
+                                color = if (selectedMesh == preset) accentColor else Color.White.copy(alpha = 0.35f),
+                                shape = CircleShape
+                            )
+                            .clickable { onSelectMesh(preset) }
+                    )
+                }
+            }
+            Text("${stringResource(R.string.blur_intensity)}: ${blurRadius.toInt()}dp", style = MaterialTheme.typography.labelMedium)
+            Slider(value = blurRadius, onValueChange = onBlurChange, valueRange = 0f..32f)
+        }
+    }
+}
+
+@Composable
+private fun iconPackLabel(style: IconPackStyle): String = when (style) {
+    IconPackStyle.VIVID_GLASS -> stringResource(R.string.pack_vivid_glass)
+    IconPackStyle.OBSIDIAN_MONO -> stringResource(R.string.pack_obsidian_mono)
+    IconPackStyle.NEON_RIM -> stringResource(R.string.pack_neon_rim)
+    IconPackStyle.PASTEL_FROST -> stringResource(R.string.pack_pastel_frost)
+    IconPackStyle.ADAPTIVE_ORIGINAL -> stringResource(R.string.pack_adaptive_original)
+}

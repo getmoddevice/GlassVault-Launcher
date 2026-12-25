@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlassVault Launcher — GETMODDEVICE (Md Jubair)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B1324'/%3E%3Cpath d='M32 14L48 22V36C48 45 41 51 32 54C23 51 16 45 16 36V22Z' fill='%2322D3EE'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="phone-shell" id="phoneShell">
+    <div class="wallpaper-layer" id="homeWallpaperLayer"></div>
+    <div class="wallpaper-scrim"></div>
+
+    <div class="status-bar">
+      <span id="statusClock">12:00</span>
+      <span class="badge-pill" id="statusPackBadge">Vivid Glass</span>
+      <span>100% • Offline</span>
+    </div>
+
+    <main class="main-viewport" id="mainViewport"></main>
+
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-btn active" data-tab="home" id="nav-home"><span>🏠</span><span data-i18n="nav_home">Home</span></button>
+      <button class="nav-btn" data-tab="drawer" id="nav-drawer"><span>▦</span><span data-i18n="nav_drawer">Apps</span></button>
+      <button class="nav-btn" data-tab="control" id="nav-control"><span>🎛</span><span data-i18n="nav_control">Control</span></button>
+      <button class="nav-btn" data-tab="studio" id="nav-studio"><span>🎨</span><span data-i18n="nav_studio">Studio</span></button>
+      <button class="nav-btn" data-tab="vault" id="nav-vault"><span>🛡</span><span data-i18n="nav_vault">Vault</span></button>
+      <button class="nav-btn" data-tab="settings" id="nav-settings"><span>⚙</span><span data-i18n="nav_settings">Settings</span></button>
+    </nav>
+
+    <div class="toast hidden" id="toastBanner"></div>
+
+    <!-- Lock Screen Preview Overlay -->
+    <div class="overlay-full hidden" id="lockOverlay">
+      <div class="lock-bg" id="lockWallpaperLayer"></div>
+      <div class="wallpaper-scrim"></div>
+      <div class="lock-content">
+        <div style="width:100%" id="lockClockContainer"></div>
+        <button class="btn primary" id="dismissLockBtn">🔒 <span data-i18n="tap_unlock">Tap to Unlock</span></button>
+      </div>
+    </div>
+
+    <!-- Recent-Apps Privacy Blur Veil -->
+    <div class="recents-veil hidden" id="recentsVeil">
+      <div style="font-size:34px">🛡️</div>
+      <strong id="recentsTitle">GlassVault Privacy Blur Active</strong>
+      <span class="muted">Tap anywhere to resume</span>
+    </div>
+
+    <!-- Generic In-App Modal (App Override / Media Decrypt) -->
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+      <div class="modal-panel" id="modalPanel"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

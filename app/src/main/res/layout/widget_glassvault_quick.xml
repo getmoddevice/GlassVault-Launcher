@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <TextView
+        android:id="@+id/widget_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="GlassVault"
+        android:textColor="#F8FAFC"
+        android:textStyle="bold"
+        android:textSize="16sp" />
+    <TextView
+        android:id="@+id/widget_sub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Developed by Md Jubair"
+        android:textColor="#CBD5E1"
+        android:textSize="11sp"
+        android:paddingBottom="8dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/widget_btn_home"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Home"
+            android:textColor="#F8FAFC"
+            android:textSize="12sp"
+            android:background="#3322D3EE"
+            android:layout_marginEnd="6dp" />
+        <TextView
+            android:id="@+id/widget_btn_vault"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Vault"
+            android:textColor="#F8FAFC"
+            android:textSize="12sp"
+            android:background="#33A855F7"
+            android:layout_marginEnd="6dp" />
+        <TextView
+            android:id="@+id/widget_btn_control"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Control"
+            android:textColor="#F8FAFC"
+            android:textSize="12sp"
+            android:background="#3310B981"
+            android:layout_marginEnd="6dp" />
+
+        <TextView
+            android:id="@+id/widget_btn_studio"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Studio"
+            android:textColor="#F8FAFC"
+            android:textSize="12sp"
+            android:background="#33F59E0B" />
+    </LinearLayout>
+</LinearLayout>
