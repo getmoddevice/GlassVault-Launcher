@@ -55,6 +55,18 @@ class GlassIconAndAppFilterTest {
     }
 
     @Test
+    fun appFilterParserRejectsDoctypeAndExternalEntities() {
+        val malicious = """<!DOCTYPE resources [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><resources><item component="&xxe;" drawable="bad" /></resources>"""
+        assertTrue(runCatching { AppFilterParser.parse(malicious) }.isFailure)
+    }
+
+    @Test
+    fun appFilterParserRejectsOversizedXml() {
+        val oversized = "<resources>" + " ".repeat(1_048_577) + "</resources>"
+        assertTrue(runCatching { AppFilterParser.parse(oversized) }.isFailure)
+    }
+
+    @Test
     fun banglaDigitsFormatterConvertsNumerals() {
         assertEquals("১২:৩৪", LocaleTimeFormatter.toBanglaDigits("12:34"))
     }
