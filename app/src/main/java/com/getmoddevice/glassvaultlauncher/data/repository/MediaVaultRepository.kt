@@ -14,7 +14,7 @@ import java.io.File
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlin.coroutines.cancellation.CancellationException
+import java.util.concurrent.CancellationException
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
