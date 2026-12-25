@@ -205,13 +205,13 @@ fun SettingsAboutScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         painter = painterResource(id = R.drawable.getmoddevice_logo_upload),
-                        contentDescription = "GETMODDEVICE logo",
+                        contentDescription = stringResource(R.string.getmoddevice_logo_content_description),
                         modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)),
                         contentScale = ContentScale.Crop
                     )
                     Image(
                         painter = painterResource(id = R.drawable.developer_photo),
-                        contentDescription = "Md Jubair",
+                        contentDescription = stringResource(R.string.developer_portrait_content_description),
                         modifier = Modifier.size(72.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop
                     )
@@ -220,13 +220,13 @@ fun SettingsAboutScreen(
                     GlassCard(modifier = Modifier.weight(1f), accentBorder = accentColor.copy(alpha = 0.3f)) {
                         Column(Modifier.padding(10.dp)) {
                             Text("GETMODDEVICE", fontWeight = FontWeight.Bold, color = accentColor)
-                            Text("Logo integrated", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.official_brand_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     GlassCard(modifier = Modifier.weight(1f), accentBorder = accentColor.copy(alpha = 0.3f)) {
                         Column(Modifier.padding(10.dp)) {
                             Text("Md Jubair", fontWeight = FontWeight.Bold, color = Color(0xFFF8FAFC))
-                            Text("Portrait integrated", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.founder_developer_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
