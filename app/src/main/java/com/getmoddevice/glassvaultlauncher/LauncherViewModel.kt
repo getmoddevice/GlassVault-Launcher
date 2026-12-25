@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.Settings
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.CancellationException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.getmoddevice.glassvaultlauncher.data.icons.AppFilterParser
