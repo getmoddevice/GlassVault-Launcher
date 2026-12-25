@@ -576,8 +576,9 @@ private fun MediaVaultTab(
     }
 
     LaunchedEffect(previewItem?.id) {
+        previewBitmap = null
         val target = previewItem
-        previewBitmap = if (target != null) onLoadPreviewBitmap(target.id) else null
+        if (target != null) previewBitmap = onLoadPreviewBitmap(target.id)
     }
 
     Column(
