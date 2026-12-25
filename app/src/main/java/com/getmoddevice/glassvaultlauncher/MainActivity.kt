@@ -331,7 +331,7 @@ class MainActivity : AppCompatActivity() {
                                     onSelectLanguage = viewModel::setLanguage,
                                     onSelectThemeMode = viewModel::setThemeMode,
                                     onSelectDrawerLayout = viewModel::setDrawerLayoutMode,
-                                    onOpenStudio = { activeTab = LauncherTab.STUDIO },
+                                    onOpenStudio = { navigateToTab(LauncherTab.STUDIO) },
                                     onOpenControl = { navigateToTab(LauncherTab.CONTROL) },
                                     modifier = contentMod
                                 )
