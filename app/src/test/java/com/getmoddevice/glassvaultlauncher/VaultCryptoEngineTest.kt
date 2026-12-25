@@ -74,6 +74,50 @@ class VaultCryptoEngineTest {
     }
 
     @Test
+    fun pngExifChunkIsRemovedWithoutChangingOtherChunks() {
+        val signature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        val exifChunk = byteArrayOf(
+            0, 0, 0, 1, 'e'.code.toByte(), 'X'.code.toByte(), 'I'.code.toByte(), 'f'.code.toByte(),
+            0x01, 0, 0, 0, 0
+        )
+        val iend = byteArrayOf(
+            0, 0, 0, 0, 'I'.code.toByte(), 'E'.code.toByte(), 'N'.code.toByte(), 'D'.code.toByte(),
+            0, 0, 0, 0
+        )
+        val original = signature + exifChunk + iend
+        val (clean, processed) = com.getmoddevice.glassvaultlauncher.data.repository.ExifMetadataStripper.strip(original, "image/png")
+        assertTrue(processed)
+        assertArrayEquals(signature + iend, clean)
+    }
+
+    @Test
+    fun webpExifChunkIsRemovedAndContainerFlagsAreUpdated() {
+        val vp8x = byteArrayOf(
+            'V'.code.toByte(), 'P'.code.toByte(), '8'.code.toByte(), 'X'.code.toByte(),
+            10, 0, 0, 0, 0x08, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        )
+        val exif = byteArrayOf(
+            'E'.code.toByte(), 'X'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(),
+            1, 0, 0, 0, 0x01, 0
+        )
+        val body = "WEBP".toByteArray() + vp8x + exif
+        val riffHeader = byteArrayOf(
+            'R'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 'F'.code.toByte(),
+            body.size.toByte(), (body.size ushr 8).toByte(), (body.size ushr 16).toByte(), (body.size ushr 24).toByte()
+        )
+        val original = riffHeader + body
+        val (clean, processed) = com.getmoddevice.glassvaultlauncher.data.repository.ExifMetadataStripper.strip(original, "image/webp")
+        assertTrue(processed)
+        val riffSize = (clean[4].toInt() and 0xFF) or
+            ((clean[5].toInt() and 0xFF) shl 8) or
+            ((clean[6].toInt() and 0xFF) shl 16) or
+            ((clean[7].toInt() and 0xFF) shl 24)
+        assertEquals(clean.size - 8, riffSize)
+        assertEquals(0, clean[20].toInt() and 0x08)
+        assertFalse(String(clean, Charsets.ISO_8859_1).contains("EXIF"))
+    }
+
+    @Test
     fun unsupportedImageTypesArePreservedExactly() {
         val original = byteArrayOf(1, 2, 3, 4)
         val (clean, processed) = com.getmoddevice.glassvaultlauncher.data.repository.ExifMetadataStripper.strip(original, "image/gif")
