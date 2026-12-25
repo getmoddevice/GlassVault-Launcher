@@ -3,6 +3,9 @@ package com.getmoddevice.glassvaultlauncher.data.icons
 import com.getmoddevice.glassvaultlauncher.domain.model.AppFilterConfig
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
+import javax.xml.XMLConstants
+import org.xml.sax.InputSource
+import java.io.StringReader
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.xmlpull.v1.XmlPullParser
@@ -16,6 +19,7 @@ object AppFilterParser {
 
     fun parse(xmlContent: String): AppFilterConfig {
         if (xmlContent.isBlank()) return AppFilterConfig()
+        require(xmlContent.length <= MAX_XML_CHARS) { "appfilter.xml exceeds the 1 MiB safety limit" }
 
         val mappings = LinkedHashMap<String, String>()
         val iconBacks = mutableListOf<String>()
@@ -24,8 +28,18 @@ object AppFilterParser {
 
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
+            isXIncludeAware = false
+            isExpandEntityReferences = false
+            setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            setFeature("http://xml.org/sax/features/external-general-entities", false)
+            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+            setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
         }
-        val doc = factory.newDocumentBuilder().parse(
+        val builder = factory.newDocumentBuilder().apply {
+            setEntityResolver { _, _ -> InputSource(StringReader("")) }
+        }
+        val doc = builder.parse(
             ByteArrayInputStream(xmlContent.toByteArray(StandardCharsets.UTF_8))
         )
         val root = doc.documentElement ?: return AppFilterConfig()
@@ -103,6 +117,8 @@ object AppFilterParser {
             scaleFactor = scaleFactor
         )
     }
+
+    private const val MAX_XML_CHARS = 1_048_576
 
     private fun collectElementImgAttributes(el: Element, target: MutableList<String>) {
         val attrs = el.attributes
