@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -385,6 +386,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        val powerManager = getSystemService(POWER_SERVICE) as? PowerManager
+        if (powerManager?.isInteractive == false) {
+            viewModel.lockVaultNow()
+        }
         viewModel.setRecentsBlurred(true)
     }
 
