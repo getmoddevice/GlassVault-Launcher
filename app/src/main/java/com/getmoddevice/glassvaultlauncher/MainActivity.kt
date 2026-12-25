@@ -100,12 +100,18 @@ class MainActivity : AppCompatActivity() {
             val isRecentsBlurred by viewModel.isRecentsBlurred.collectAsStateWithLifecycle()
 
             var activeTab by remember { mutableStateOf(initialTab) }
+            fun navigateToTab(nextTab: LauncherTab) {
+                if (activeTab == LauncherTab.VAULT && nextTab != LauncherTab.VAULT && vaultState.isUnlocked) {
+                    viewModel.lockVaultNow()
+                }
+                activeTab = nextTab
+            }
             BackHandler(enabled = activeTab != LauncherTab.HOME) {
-                activeTab = LauncherTab.HOME
+                navigateToTab(LauncherTab.HOME)
             }
             val pending by pendingTabState
             LaunchedEffect(pending) {
-                pending?.let { activeTab = it; pendingTabState.value = null }
+                pending?.let { navigateToTab(it); pendingTabState.value = null }
             }
             var sensorPitch by remember { mutableFloatStateOf(0f) }
             var sensorRoll by remember { mutableFloatStateOf(0f) }
@@ -167,7 +173,7 @@ class MainActivity : AppCompatActivity() {
                     onFaceDownFlip = {
                         if (vaultState.isUnlocked) {
                             viewModel.lockVaultNow()
-                            if (activeTab == LauncherTab.VAULT) activeTab = LauncherTab.HOME
+                            if (activeTab == LauncherTab.VAULT) navigateToTab(LauncherTab.HOME)
                         }
                     }
                 ).apply {
@@ -241,12 +247,12 @@ class MainActivity : AppCompatActivity() {
                                     sensorPitch = sensorPitch,
                                     sensorRoll = sensorRoll,
                                     isDrawerMode = activeTab == LauncherTab.DRAWER,
-                                    onOpenDrawer = { activeTab = LauncherTab.DRAWER },
-                                    onCloseDrawer = { activeTab = LauncherTab.HOME },
-                                    onOpenControlCenter = { activeTab = LauncherTab.CONTROL },
-                                    onOpenVault = { activeTab = LauncherTab.VAULT },
-                                    onOpenSettings = { activeTab = LauncherTab.SETTINGS },
-                                    onOpenStudio = { activeTab = LauncherTab.STUDIO },
+                                    onOpenDrawer = { navigateToTab(LauncherTab.DRAWER) },
+                                    onCloseDrawer = { navigateToTab(LauncherTab.HOME) },
+                                    onOpenControlCenter = { navigateToTab(LauncherTab.CONTROL) },
+                                    onOpenVault = { navigateToTab(LauncherTab.VAULT) },
+                                    onOpenSettings = { navigateToTab(LauncherTab.SETTINGS) },
+                                    onOpenStudio = { navigateToTab(LauncherTab.STUDIO) },
                                     onTriggerLock = { viewModel.triggerLockAnimationPreview(true) },
                                     onSaveOverride = viewModel::saveAppOverride,
                                     onClearOverride = viewModel::clearAppOverride,
@@ -326,7 +332,7 @@ class MainActivity : AppCompatActivity() {
                                     onSelectThemeMode = viewModel::setThemeMode,
                                     onSelectDrawerLayout = viewModel::setDrawerLayoutMode,
                                     onOpenStudio = { activeTab = LauncherTab.STUDIO },
-                                    onOpenControl = { activeTab = LauncherTab.CONTROL },
+                                    onOpenControl = { navigateToTab(LauncherTab.CONTROL) },
                                     modifier = contentMod
                                 )
                             }
