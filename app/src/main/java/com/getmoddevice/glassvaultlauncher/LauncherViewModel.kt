@@ -303,7 +303,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setBrightness(fraction: Float) {
         _tilesState.value = _tilesState.value.copy(brightness = fraction.coerceIn(0.05f, 1f))
-        controlMgr.trySetSystemBrightness(fraction)
+        if (!controlMgr.trySetSystemBrightness(fraction)) {
+            _statusBanner.value = getApplication<Application>().getString(R.string.cc_write_settings_required)
+        }
     }
 
     fun setVolume(fraction: Float) {
