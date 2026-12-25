@@ -83,8 +83,6 @@
 
 ---
 
-## 6) Suggested first prompt for the next model
+## 6) Device QA handoff
 
-```text
-Read /data/user/0/ai.antigem/files/home/projects/glassvault-launcher/HANDOFF_BLUEPRINT.md fully. Then finish the pending builds on this device: run :app:testDebugUnitTest (if needed), :app:assembleDebug, and :app:assembleRelease using --no-daemon --max-workers=1 and the Termux aapt2 override. If R8 stalls, retry after ./gradlew --stop and report the exact failing/stalling task with evidence; do not disable minify/shrink unless I explicitly accept. When builds succeed, copy APKs to release-apks/ and generate SHA256SUMS.txt. Report final APK paths, sizes, SHA256, and test result. Do NOT publish or tag any release.
-```
+Install the latest successful debug artifact from the current branch's Actions run on the target Android device. Keep the app in debug/pre-release state. Do not use the old local Termux paths above as proof of current build status; GitHub CI is the current reproducible build source. Record actual results from the physical-device matrix in Section 3 and fix all failures before release consideration.
