@@ -34,6 +34,11 @@ import android.net.Uri
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -67,6 +72,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -96,6 +106,14 @@ import com.getmoddevice.glassvaultlauncher.ui.theme.GlassCard
 
 
 import kotlin.math.roundToInt
+
+private fun Modifier.edgeScrims(surface: Color): Modifier = drawWithContent {
+    drawContent()
+    val top = 36.dp.toPx()
+    val bottom = 76.dp.toPx()
+    drawRect(Brush.verticalGradient(listOf(surface.copy(alpha = 0.92f), Color.Transparent), 0f, top), Offset.Zero, Size(size.width, top))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, surface.copy(alpha = 0.96f)), size.height - bottom, size.height), Offset(0f, size.height - bottom), Size(size.width, bottom))
+}
 
 private data class WidgetState(val id: Int, val x: Int, val y: Int, val w: Int, val h: Int, val label: String)
 private fun parseWidgets(raw: List<String>): List<WidgetState> = raw.mapIndexedNotNull { i, s ->
@@ -207,6 +225,12 @@ private fun HomeModeView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val homeIsDark = when (preferences.themeMode) {
+        com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.DARK_GLASS -> true
+        com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.LIGHT -> false
+        com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    val homeOnSurface = if (homeIsDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
     val appWidgetManager = remember { AppWidgetManager.getInstance(context) }
     val appWidgetHost = remember { AppWidgetHost(context, 1107) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -393,15 +417,16 @@ private fun HomeModeView(
                         }
                     }
                 }
-                Surface(
-                    onClick = { requestAddWidget() },
-                    shape = RoundedCornerShape(14.dp), color = accentColor.copy(alpha = 0.22f),
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 10.dp)
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Add, null, tint = accentColor, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.add_widget), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(4) { Spacer(Modifier.weight(1f)) }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Surface(onClick = { requestAddWidget() }, shape = RoundedCornerShape(14.dp), color = accentColor.copy(alpha = 0.22f)) {
+                            Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Add, null, tint = accentColor, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.add_widget), color = homeOnSurface, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            }
+                        }
                     }
                 }
             }
@@ -458,20 +483,26 @@ private fun DockRow(
                         )
                     } else {
                         Box(modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(accentColor.copy(alpha = 0.20f)).border(1.dp, accentColor.copy(alpha = 0.4f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                            Text(label.take(1), color = Color.White, fontWeight = FontWeight.Bold)
+                            Icon(imageVector = when (slot.role.lowercase()) {
+                                "dialer" -> Icons.Rounded.Call
+                                "messages" -> Icons.Rounded.Sms
+                                "browser" -> Icons.Rounded.Language
+                                "camera" -> Icons.Rounded.PhotoCamera
+                                else -> Icons.Rounded.Apps
+                            }, contentDescription = label, tint = Color(0xFFF8FAFC), modifier = Modifier.size(26.dp))
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, color = Color(0xFFF8FAFC), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             // drawer handle
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.combinedClickable(onClick = onOpenDrawer, onLongClick = onOpenVault)) {
                 Box(modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    Text("▦", color = Color.White, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Rounded.Apps, contentDescription = stringResource(R.string.nav_drawer), tint = Color(0xFFF8FAFC), modifier = Modifier.size(26.dp))
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.nav_drawer), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.nav_drawer), color = Color(0xFFF8FAFC), style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -492,19 +523,27 @@ private fun DrawerModeView(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val drawerIsDark = when (preferences.themeMode) {
+        com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.DARK_GLASS -> true
+        com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.LIGHT -> false
+        com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    val drawerSurface = if (drawerIsDark) Color(0xFF05070A) else Color(0xFFF8FAFC)
+    val drawerOnSurface = if (drawerIsDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+    val drawerOnSurfaceSecondary = if (drawerIsDark) Color(0xFFCBD5E1) else Color(0xFF334155)
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text(stringResource(R.string.search_apps_hint), color = Color(0xFFCBD5E1)) },
+                placeholder = { Text(stringResource(R.string.search_apps_hint), color = drawerOnSurfaceSecondary) },
                 singleLine = true,
                 shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(8.dp))
             Surface(onClick = onClose, shape = CircleShape, color = Color.White.copy(alpha = 0.12f)) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.padding(10.dp))
+                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = drawerOnSurface, modifier = Modifier.padding(10.dp))
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -512,7 +551,7 @@ private fun DrawerModeView(
         if (visibleApps.isEmpty()) {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.no_apps_found), color = Color(0xFFF8FAFC))
+                    Text(stringResource(R.string.no_apps_found), color = drawerOnSurface)
                 }
             }
         } else if (preferences.drawerLayoutMode == DrawerLayoutMode.HORIZONTAL) {
@@ -521,10 +560,10 @@ private fun DrawerModeView(
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
-                    contentPadding = PaddingValues(bottom = 16.dp),
+                    contentPadding = PaddingValues(top = 28.dp, bottom = 104.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize().edgeScrims(drawerSurface)
                 ) {
                     items(pages[page], key = { it.info.packageName }) { rec ->
                         AppGridItem(rec, preferences, sensorPitch, sensorRoll, accentColor, onAppClick, onAppLongPress)
@@ -539,10 +578,10 @@ private fun DrawerModeView(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
-                contentPadding = PaddingValues(bottom = 16.dp),
+                contentPadding = PaddingValues(top = 28.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).edgeScrims(drawerSurface)
             ) {
                 items(visibleApps, key = { it.info.packageName }) { rec ->
                     AppGridItem(rec, preferences, sensorPitch, sensorRoll, accentColor, onAppClick, onAppLongPress)
@@ -565,6 +604,8 @@ private fun AppGridItem(
 ) {
     val override = preferences.appOverrides[rec.info.packageName]
     val displayName = effectiveAppLabel(rec.info.label, override)
+    val appIsDark = when (preferences.themeMode) { com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.DARK_GLASS -> true; com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.LIGHT -> false; com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode.SYSTEM -> isSystemInDarkTheme() }
+    val appTextColor = if (appIsDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onAppClick(rec.info.packageName) }, onLongClick = { onAppLongPress(rec) }).padding(vertical = 4.dp)
@@ -580,7 +621,7 @@ private fun AppGridItem(
             sensorRoll = sensorRoll
         )
         Spacer(Modifier.height(6.dp))
-        Text(text = displayName, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = Color(0xFFF8FAFC))
+        Text(text = displayName, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = appTextColor)
     }
 }
 
