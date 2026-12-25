@@ -694,8 +694,8 @@ private fun RecoveryTab(
 ) {
     var hintInput by remember(vaultState.localContactHint) { mutableStateOf(vaultState.localContactHint) }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val key = generatedRecoveryKey ?: vaultState.recoveryKeyLast4.padStart(8, 'X')
-        if (uri != null) onExportBackup(uri, key, hintInput)
+        val key = generatedRecoveryKey
+        if (uri != null && !key.isNullOrBlank()) onExportBackup(uri, key, hintInput)
     }
 
     Column(
@@ -736,6 +736,7 @@ private fun RecoveryTab(
                     }
                     Button(
                         onClick = { backupLauncher.launch("glassvault-recovery.vault") },
+                        enabled = !generatedRecoveryKey.isNullOrBlank(),
                         colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                         modifier = Modifier.weight(1f)
                     ) {
