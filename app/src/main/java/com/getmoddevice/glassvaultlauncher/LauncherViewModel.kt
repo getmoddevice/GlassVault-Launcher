@@ -128,6 +128,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun refreshControlTiles() {
+        _tilesState.value = controlMgr.readCurrentTileState()
+    }
+
     private fun loadDefaultAppFilter() {
         viewModelScope.launch {
             runCatching {
@@ -245,16 +249,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         when (tileId) {
             "wifi" -> {
                 val opened = controlMgr.openSafeConnectivityPanel(Settings.Panel.ACTION_WIFI)
-                _tilesState.value = current.copy(wifiEnabled = !current.wifiEnabled)
                 if (opened) _statusBanner.value = getApplication<Application>().getString(com.getmoddevice.glassvaultlauncher.R.string.cc_safe_fallback_hint)
             }
             "bluetooth" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.ACTION_BLUETOOTH_SETTINGS)
-                _tilesState.value = current.copy(bluetoothEnabled = !current.bluetoothEnabled)
             }
             "data" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
-                _tilesState.value = current.copy(mobileDataEnabled = !current.mobileDataEnabled)
             }
             "flashlight" -> {
                 val target = !current.flashlightEnabled
@@ -264,20 +265,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             "dnd" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                _tilesState.value = current.copy(dndEnabled = !current.dndEnabled)
             }
             "rotation" -> {
                 val target = !current.autoRotateEnabled
                 controlMgr.tryToggleAutoRotate(target)
-                _tilesState.value = current.copy(autoRotateEnabled = target)
+                refreshControlTiles()
             }
             "battery" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.ACTION_BATTERY_SAVER_SETTINGS)
-                _tilesState.value = current.copy(batterySaverEnabled = !current.batterySaverEnabled)
             }
             "hotspot" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.ACTION_WIRELESS_SETTINGS)
-                _tilesState.value = current.copy(hotspotEnabled = !current.hotspotEnabled)
             }
         }
     }
