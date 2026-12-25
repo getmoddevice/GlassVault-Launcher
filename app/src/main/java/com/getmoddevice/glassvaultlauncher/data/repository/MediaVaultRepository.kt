@@ -314,6 +314,9 @@ class MediaVaultRepository(
     }
 }
 
+private const val MAX_PREVIEW_SOURCE_BYTES = 32L * 1024L * 1024L
+private const val MAX_PREVIEW_DIMENSION = 2048
+
 private inline fun <T> runCatchingSafely(block: () -> T): Result<T> =
     try {
         Result.success(block())
