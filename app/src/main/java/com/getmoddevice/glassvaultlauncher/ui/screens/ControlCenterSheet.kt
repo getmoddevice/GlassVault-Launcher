@@ -176,15 +176,15 @@ fun ControlCenterScreen(
 
         when (preferences.controlCenterLayout) {
             ControlCenterLayout.COMPACT_GRID -> {
-                ControlTilesGrid(tiles, accentColor, isCapsule = false, onTileClick = onTileClick)
+                ControlTilesGrid(tiles, accentColor, isCapsule = false, onTileClick = { handleTileClick(it) })
                 SlidersSection(tilesState, accentColor, onBrightnessChange, onVolumeChange)
             }
             ControlCenterLayout.SLIDERS_FIRST -> {
                 SlidersSection(tilesState, accentColor, onBrightnessChange, onVolumeChange)
-                ControlTilesGrid(tiles, accentColor, isCapsule = false, onTileClick = onTileClick)
+                ControlTilesGrid(tiles, accentColor, isCapsule = false, onTileClick = { handleTileClick(it) })
             }
             ControlCenterLayout.CAPSULE_DOCK -> {
-                ControlTilesGrid(tiles, accentColor, isCapsule = true, onTileClick = onTileClick)
+                ControlTilesGrid(tiles, accentColor, isCapsule = true, onTileClick = { handleTileClick(it) })
                 SlidersSection(tilesState, accentColor, onBrightnessChange, onVolumeChange)
             }
         }
