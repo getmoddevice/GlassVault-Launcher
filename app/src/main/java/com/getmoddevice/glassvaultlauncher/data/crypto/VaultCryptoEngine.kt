@@ -113,7 +113,7 @@ class VaultCryptoEngine(
             require(ivLen in 12..32) { "Invalid GCM IV length" }
             val iv = ByteArray(ivLen).also { data.readFully(it) }
             val ctLen = data.readInt()
-            require(ctLen > 0) { "Invalid ciphertext length" }
+            require(ctLen >= 16 && ctLen == data.available()) { "Invalid ciphertext length or trailing data" }
             val ciphertext = ByteArray(ctLen).also { data.readFully(it) }
             val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
@@ -166,7 +166,7 @@ class VaultCryptoEngine(
             require(ivLen in 12..32) { "Invalid IV length" }
             val iv = ByteArray(ivLen).also { data.readFully(it) }
             val ctLen = data.readInt()
-            require(ctLen > 0) { "Invalid payload size" }
+            require(ctLen >= 16 && ctLen == data.available()) { "Invalid payload size or trailing data" }
             val ciphertext = ByteArray(ctLen).also { data.readFully(it) }
 
             val key = deriveAesKeyFromPassphrase(passphrase, salt)
