@@ -378,10 +378,10 @@ private fun DockRow(
                     onClick = {
                         when {
                             rec != null -> InstalledAppsLoader.launchApp(context, rec.info.packageName)
-                            slot.role == "dialer" -> context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            slot.role == "messages" -> context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            slot.role == "browser" -> context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            slot.role == "camera" -> context.startActivity(Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            slot.role == "dialer" -> runCatching { context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            slot.role == "messages" -> runCatching { context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            slot.role == "browser" -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            slot.role == "camera" -> runCatching { context.startActivity(Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }
                     },
                     onLongClick = { onEditDockRole(slot.role) }
