@@ -26,7 +26,6 @@ internal object ExifMetadataStripper {
         val out = ByteArrayOutputStream(bytes.size)
         out.write(bytes, 0, 2)
         var offset = 2
-        var removed = false
 
         while (offset < bytes.size) {
             val markerStart = offset
@@ -51,7 +50,6 @@ internal object ExifMetadataStripper {
             val isExif = marker == 0xE1 && dataLength >= jpegExifHeader.size &&
                 jpegExifHeader.indices.all { bytes[dataStart + it] == jpegExifHeader[it] }
             if (isExif) {
-                removed = true
             } else {
                 out.write(bytes, markerStart, offset + length - markerStart)
             }
