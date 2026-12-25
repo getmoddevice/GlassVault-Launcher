@@ -50,6 +50,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -555,6 +556,12 @@ private fun MediaVaultTab(
 ) {
     var previewItem by remember { mutableStateOf<VaultMediaItem?>(null) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    DisposableEffect(previewBitmap) {
+        val bitmap = previewBitmap
+        onDispose {
+            if (bitmap != null && !bitmap.isRecycled) bitmap.recycle()
+        }
+    }
     var archivePassphrase by remember { mutableStateOf("") }
     var showArchiveDialog by remember { mutableStateOf<Boolean?>(null) }
 
