@@ -363,16 +363,21 @@ object BiometricAuthHelper {
 object IntruderSelfieCapture {
     @SuppressLint("MissingPermission")
     fun captureSilentFrontSnapshot(context: Context, onCaptured: (ByteArray?) -> Unit) {
+        val callbackDelivered = AtomicBoolean(false)
+        fun deliver(bytes: ByteArray?) {
+            if (callbackDelivered.compareAndSet(false, true)) onCaptured(bytes)
+        }
+
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         if (!granted) {
-            onCaptured(null)
+            deliver(null)
             return
         }
 
         val camMgr = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
         if (camMgr == null) {
-            onCaptured(null)
+            deliver(null)
             return
         }
 
@@ -384,34 +389,58 @@ object IntruderSelfieCapture {
         }.getOrNull()
 
         if (frontId == null) {
-            onCaptured(null)
+            deliver(null)
             return
         }
 
-        val thread = HandlerThread("IntruderCapture").apply { start() }
+        val thread = HandlerThread("IntruderCapture")
+        runCatching { thread.start() }.onFailure {
+            deliver(null)
+            return
+        }
         val handler = Handler(thread.looper)
-        val reader = ImageReader.newInstance(320, 240, ImageFormat.JPEG, 1)
+        val reader = runCatching { ImageReader.newInstance(320, 240, ImageFormat.JPEG, 1) }
+            .getOrElse {
+                thread.quitSafely()
+                deliver(null)
+                return
+            }
 
-        var closed = false
+        val closed = AtomicBoolean(false)
+        val sessionRef = java.util.concurrent.atomic.AtomicReference<CameraCaptureSession?>(null)
+        var timeoutRunnable: Runnable? = null
+
         fun cleanup(device: CameraDevice?) {
-            if (closed) return
-            closed = true
+            if (!closed.compareAndSet(false, true)) return
+            timeoutRunnable?.let { handler.removeCallbacks(it) }
+            runCatching { sessionRef.getAndSet(null)?.close() }
             runCatching { device?.close() }
             runCatching { reader.close() }
             runCatching { thread.quitSafely() }
         }
 
+        timeoutRunnable = Runnable {
+            cleanup(null)
+            deliver(null)
+        }
+        handler.postDelayed(timeoutRunnable!!, 5_000L)
+
         runCatching {
             camMgr.openCamera(frontId, object : CameraDevice.StateCallback() {
                 override fun onOpened(camera: CameraDevice) {
+                    if (closed.get()) {
+                        camera.close()
+                        return
+                    }
                     reader.setOnImageAvailableListener({ imgReader ->
+                        if (closed.get()) return@setOnImageAvailableListener
                         val image = imgReader.acquireLatestImage()
                         val bytes = image?.use { img ->
                             val buf = img.planes[0].buffer
                             ByteArray(buf.remaining()).also { buf.get(it) }
                         }
                         cleanup(camera)
-                        onCaptured(bytes)
+                        deliver(bytes)
                     }, handler)
 
                     runCatching {
@@ -420,43 +449,49 @@ object IntruderSelfieCapture {
                             listOf(reader.surface),
                             object : CameraCaptureSession.StateCallback() {
                                 override fun onConfigured(session: CameraCaptureSession) {
+                                    if (closed.get()) {
+                                        session.close()
+                                        return
+                                    }
+                                    sessionRef.set(session)
                                     runCatching {
-                                        val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
-                                        req.addTarget(reader.surface)
-                                        req.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
-                                        session.capture(req.build(), null, handler)
+                                        val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
+                                        request.addTarget(reader.surface)
+                                        request.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                                        session.capture(request.build(), null, handler)
                                     }.onFailure {
                                         cleanup(camera)
-                                        onCaptured(null)
+                                        deliver(null)
                                     }
                                 }
 
                                 override fun onConfigureFailed(session: CameraCaptureSession) {
+                                    session.close()
                                     cleanup(camera)
-                                    onCaptured(null)
+                                    deliver(null)
                                 }
                             },
                             handler
                         )
                     }.onFailure {
                         cleanup(camera)
-                        onCaptured(null)
+                        deliver(null)
                     }
                 }
 
                 override fun onDisconnected(camera: CameraDevice) {
                     cleanup(camera)
-                    onCaptured(null)
+                    deliver(null)
                 }
 
                 override fun onError(camera: CameraDevice, error: Int) {
                     cleanup(camera)
-                    onCaptured(null)
+                    deliver(null)
                 }
             }, handler)
         }.onFailure {
             cleanup(null)
-            onCaptured(null)
+            deliver(null)
         }
     }
 }
