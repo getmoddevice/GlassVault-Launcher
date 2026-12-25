@@ -195,7 +195,7 @@ class MediaVaultRepository(
     ): Result<Unit> = withContext(Dispatchers.IO) {
         return@withContext exportPortableVault(
             destUri,
-            crypto.normalizeRecoveryKey(recoveryKey),
+            recoveryKey,
             contactHint.trim()
         ).map { Unit }
     }
