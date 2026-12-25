@@ -112,7 +112,7 @@
     <string name="export_vault_archive">Export .vault Archive</string>
     <string name="import_vault_archive">Import .vault Archive</string>
     <string name="exif_stripped_badge">EXIF Stripped • AES-256-GCM</string>
-    <string name="streaming_decrypt_badge">In-Memory Stream (No Temp File)</string>
+    <string name="streaming_decrypt_badge">In-Memory Decryption (No Temp File</string>
     <string name="recovery_key_title">Local 24-Char Recovery Key</string>
     <string name="generate_recovery_key">Regenerate Key</string>
     <string name="recovery_hint_label">Optional Local Email / Phone Hint</string>
@@ -120,13 +120,26 @@
     <string name="export_recovery_backup">Save Encrypted Backup</string>
     <string name="recovery_backup_help">The recovery key encrypts the complete media archive. Keep the key separately; use it as the archive password when importing on another install.</string>
     <string name="archive_passphrase_help">Use a unique passphrase of at least 12 characters, or enter your 24-character Recovery Key to restore its backup.</string>
+    <string name="cancel_action">Cancel</string>
+    <string name="close_action">Close</string>
+    <string name="continue_action">Continue</string>
+    <string name="vault_decrypt_action">Decrypt</string>
+    <string name="vault_preview_unavailable">Preview unavailable for this file type. Decrypted data stays in app memory (%1$d bytes, %2$s).</string>
+    <string name="archive_passphrase_label">Passphrase / Recovery Key</string>
+    <string name="photo_encrypted_label">Photo Encrypted</string>
+    <string name="intruder_event_label">Event</string>
+    <string name="intruder_log_status">%1$d failed attempts • %2$s</string>
+    <string name="vault_pattern_nodes_format">%1$d nodes</string>
+    <string name="hue_value_format">Hue: %1$d°</string>
+    <string name="official_brand_label">Official brand identity</string>
+    <string name="founder_developer_label">Founder &amp; Developer</string>
     <string name="recover_with_key">Unlock via Recovery Key</string>
 
     <!-- Hardening -->
     <string name="hardening_flag_secure">FLAG_SECURE (Block Vault Screenshots)</string>
     <string name="hardening_recents_blur">Recent-Apps Privacy Blur Veil</string>
     <string name="hardening_flip_lock">Flip-to-Lock (Face Down)</string>
-    <string name="hardening_intruder_selfie">Opt-in Intruder Selfie (On 3+ Fails)</string>
+    <string name="hardening_intruder_selfie">Opt-in Intruder Selfie (On 3rd Fail)</string>
     <string name="intruder_logs_title">Intruder Logs (%1$d)</string>
 
     <!-- Settings & About -->
