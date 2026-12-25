@@ -55,6 +55,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -206,9 +209,36 @@ private fun HomeModeView(
     val context = LocalContext.current
     val appWidgetManager = remember { AppWidgetManager.getInstance(context) }
     val appWidgetHost = remember { AppWidgetHost(context, 1107) }
-    DisposableEffect(Unit) {
-        appWidgetHost.startListening()
-        onDispose { runCatching { appWidgetHost.stopListening() } }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        var listening = false
+        fun startHostListening() {
+            if (!listening) {
+                runCatching { appWidgetHost.startListening() }
+                    .onSuccess { listening = true }
+            }
+        }
+        fun stopHostListening() {
+            if (listening) {
+                runCatching { appWidgetHost.stopListening() }
+                listening = false
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> startHostListening()
+                Lifecycle.Event.ON_PAUSE -> stopHostListening()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            startHostListening()
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            stopHostListening()
+        }
     }
     var widgets by remember(preferences.homeWidgets) { mutableStateOf(parseWidgets(preferences.homeWidgets)) }
     var pendingWidgetId by remember { mutableIntStateOf(AppWidgetManager.INVALID_APPWIDGET_ID) }
