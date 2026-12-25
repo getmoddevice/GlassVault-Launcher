@@ -221,8 +221,19 @@ class MediaVaultRepository(
         val id = UUID.randomUUID().toString()
         if (snapshotJpeg != null) {
             runCatchingSafely {
+                val cleanJpeg = stripExifInMemory(snapshotJpeg, "image/jpeg").first
                 val key = crypto.getOrCreateKeystoreSecretKey()
-                File(intruderDir, "$id.enc").writeBytes(crypto.encryptWithKey(snapshotJpeg, key))
+                val encrypted = crypto.encryptWithKey(cleanJpeg, key)
+                val target = File(intruderDir, "$id.enc")
+                val temporary = File(intruderDir, "$id.tmp")
+                try {
+                    temporary.writeBytes(encrypted)
+                    check(temporary.renameTo(target)) { "Unable to commit encrypted intruder snapshot" }
+                } catch (error: Exception) {
+                    temporary.delete()
+                    target.delete()
+                    throw error
+                }
             }
         }
         val meta = JSONObject().apply {
@@ -234,8 +245,8 @@ class MediaVaultRepository(
     }
 
     /**
-     * Strips EXIF metadata in memory without writing temporary plaintext files.
-     * Re-encodes JPEG/PNG/WebP images cleanly via BitmapFactory + Bitmap.compress so GPS/camera tags are removed.
+     * Removes EXIF containers in memory without decoding/re-encoding pixels or writing plaintext files.
+     * JPEG, PNG, and WebP are supported; other formats are preserved unchanged.
      */
     private fun stripExifInMemory(bytes: ByteArray, mimeType: String): Pair<ByteArray, Boolean> =
         ExifMetadataStripper.strip(bytes, mimeType)
@@ -283,6 +294,6 @@ private inline fun <T> runCatchingSafely(block: () -> T): Result<T> =
         Result.success(block())
     } catch (cancelled: CancellationException) {
         throw cancelled
-    } catch (error: Throwable) {
+    } catch (error: Exception) {
         Result.failure(error)
     }
