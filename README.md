@@ -3,11 +3,11 @@
 **GETMODDEVICE — Md Jubair**  
 **ডেভেলপড বাই মোহাম্মদ জুবায়ের**
 
-A 100% offline, privacy-first, copyright-free 3D Glass Android Home Launcher built with **Kotlin, Jetpack Compose, Material 3, Android Keystore AES-256-GCM**, and zero paid APIs or Play Console dependencies.
+A 100% offline, privacy-first, procedural 3D Glass Android Home Launcher built with **Kotlin, Jetpack Compose, Material 3, Android Keystore AES-256-GCM**, and zero paid APIs or Play Console dependencies.
 
 ## Features
-1. **Bright 3D Glass Icons (Copyright-Free, Original-Matched)**
-   - Procedural 3D glass pipeline extracting dominant hues from each installed app's `Drawable` / `AdaptiveIconDrawable`, rendering specular rim, inner bevel, soft drop shadow, and gyro/touch parallax tilt.
+1. **Procedural 3D Glass Icons**
+   - Procedural 3D glass pipeline extracting dominant hues from each installed app's `Drawable` / `AdaptiveIconDrawable`, rendering specular rim, inner bevel, soft drop shadow, and accelerometer/touch parallax tilt.
    - Multi-Color Icon Pack Switcher: `Vivid Glass`, `Obsidian Mono`, `Neon Rim`, `Pastel Frost`, `Adaptive Original`.
    - Local `appfilter.xml` icon pack mapping support + per-app rename, tint override, and disguise presets.
 2. **Multi-Color Glass Control Center**
