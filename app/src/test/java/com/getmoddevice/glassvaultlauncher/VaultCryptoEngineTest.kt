@@ -58,6 +58,29 @@ class VaultCryptoEngineTest {
         }.isFailure)
     }
 
+
+    @Test
+    fun jpegExifSegmentIsRemovedWithoutReencodingImageData() {
+        val prefix = byteArrayOf(
+            0xFF.toByte(), 0xD8.toByte(),
+            0xFF.toByte(), 0xE1.toByte(), 0x00, 0x08,
+            0x45, 0x78, 0x69, 0x66, 0x00, 0x00
+        )
+        val imageTail = byteArrayOf(0xFF.toByte(), 0xDA.toByte(), 0x00, 0x02, 0x11, 0x22, 0xFF.toByte(), 0xD9.toByte())
+        val original = prefix + imageTail
+        val (clean, processed) = com.getmoddevice.glassvaultlauncher.data.repository.ExifMetadataStripper.strip(original, "image/jpeg")
+        assertTrue(processed)
+        assertArrayEquals(byteArrayOf(0xFF.toByte(), 0xD8.toByte()) + imageTail, clean)
+    }
+
+    @Test
+    fun unsupportedImageTypesArePreservedExactly() {
+        val original = byteArrayOf(1, 2, 3, 4)
+        val (clean, processed) = com.getmoddevice.glassvaultlauncher.data.repository.ExifMetadataStripper.strip(original, "image/gif")
+        assertFalse(processed)
+        assertArrayEquals(original, clean)
+    }
+
     @Test
     fun mediaCipherBlobRejectsTrailingBytes() {
         val key = javax.crypto.spec.SecretKeySpec(ByteArray(32) { it.toByte() }, "AES")
