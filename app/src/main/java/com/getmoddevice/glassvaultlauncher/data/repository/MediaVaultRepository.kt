@@ -103,7 +103,7 @@ class MediaVaultRepository(
     suspend fun decryptItemBytes(itemId: String): ByteArray? = withContext(Dispatchers.IO) {
         val file = File(vaultDir, "$itemId.bin")
         if (!file.exists()) return@withContext null
-        runCatching {
+        runCatchingSafely {
             val key = crypto.getOrCreateKeystoreSecretKey()
             crypto.decryptWithKey(file.readBytes(), key)
         }.getOrNull()
@@ -119,7 +119,7 @@ class MediaVaultRepository(
      * Exports all encrypted media items into a single passphrase-protected `.vault` container.
      */
     suspend fun exportPortableVault(destUri: Uri, passphrase: String, backupHint: String? = null): Result<Int> = withContext(Dispatchers.IO) {
-        runCatching {
+        runCatchingSafely {
             require(passphrase.length >= 4) { "Passphrase must be at least 4 characters" }
             val items = listMediaItems()
             val root = JSONObject()
@@ -151,7 +151,7 @@ class MediaVaultRepository(
     }
 
     suspend fun importPortableVault(sourceUri: Uri, passphrase: String): Result<Int> = withContext(Dispatchers.IO) {
-        runCatching {
+        runCatchingSafely {
             val blob = context.contentResolver.openInputStream(sourceUri)?.use { it.readBytes() }
                 ?: error("Cannot read .vault file")
             val json = String(crypto.unpackPortableVaultBlob(blob, passphrase), StandardCharsets.UTF_8)
@@ -203,7 +203,7 @@ class MediaVaultRepository(
     fun listIntruderLogs(): List<IntruderLogEntry> {
         val files = intruderDir.listFiles()?.sortedByDescending { it.lastModified() } ?: return emptyList()
         return files.filter { it.extension == "json" }.mapNotNull { metaFile ->
-            runCatching {
+            runCatchingSafely {
                 val obj = JSONObject(metaFile.readText())
                 val id = obj.getString("id")
                 IntruderLogEntry(
@@ -219,7 +219,7 @@ class MediaVaultRepository(
     fun recordIntruderEvent(attempts: Int, snapshotJpeg: ByteArray?) {
         val id = UUID.randomUUID().toString()
         if (snapshotJpeg != null) {
-            runCatching {
+            runCatchingSafely {
                 val key = crypto.getOrCreateKeystoreSecretKey()
                 File(intruderDir, "$id.enc").writeBytes(crypto.encryptWithKey(snapshotJpeg, key))
             }
