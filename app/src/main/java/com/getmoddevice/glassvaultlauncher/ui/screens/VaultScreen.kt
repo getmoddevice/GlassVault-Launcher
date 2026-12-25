@@ -730,6 +730,7 @@ private fun RecoveryTab(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(stringResource(R.string.recovery_zero_billing), style = MaterialTheme.typography.labelSmall, color = accentColor)
+                Text(stringResource(R.string.recovery_backup_help), style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { onSaveHint(hintInput) }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.save_override))
