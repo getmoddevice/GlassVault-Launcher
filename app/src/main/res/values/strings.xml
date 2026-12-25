@@ -117,6 +117,7 @@
     <string name="recovery_hint_label">Optional Local Email / Phone Hint</string>
     <string name="recovery_zero_billing">100% Local Encrypted Backup — Zero SMS or Paid SMTP</string>
     <string name="export_recovery_backup">Save Encrypted Backup</string>
+    <string name="recovery_backup_help">The recovery key encrypts the complete media archive. Keep the key separately; use it as the archive password when importing on another install.</string>
     <string name="recover_with_key">Unlock via Recovery Key</string>
 
     <!-- Hardening -->
