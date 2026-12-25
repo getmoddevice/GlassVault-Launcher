@@ -111,17 +111,27 @@ class MainActivity : AppCompatActivity() {
             var sensorRoll by remember { mutableFloatStateOf(0f) }
             val snackbarHostState = remember { SnackbarHostState() }
 
-            // Dynamic FLAG_SECURE hardening when Vault or global FLAG_SECURE is active
-            LaunchedEffect(activeTab, vaultState.flagSecureEnabled, vaultState.recentsBlurEnabled) {
-                val shouldSecure = activeTab == LauncherTab.VAULT && (vaultState.flagSecureEnabled || vaultState.recentsBlurEnabled)
+            // Apply Vault screenshot protection synchronously with the active screen state.
+            DisposableEffect(activeTab, vaultState.flagSecureEnabled, vaultState.recentsBlurEnabled) {
+                val shouldSecure = activeTab == LauncherTab.VAULT &&
+                    (vaultState.flagSecureEnabled || vaultState.recentsBlurEnabled)
                 if (shouldSecure) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
-                // Recents/snapshot hardening: disable recents screenshot on T+ (best effort; OEMs may vary).
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    runCatching { setRecentsScreenshotEnabled(!(activeTab == LauncherTab.VAULT && vaultState.recentsBlurEnabled)) }
+                    runCatching {
+                        setRecentsScreenshotEnabled(
+                            !(activeTab == LauncherTab.VAULT && vaultState.recentsBlurEnabled)
+                        )
+                    }
+                }
+                onDispose {
+                    if (shouldSecure) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        runCatching { setRecentsScreenshotEnabled(true) }
+                    }
                 }
             }
 
