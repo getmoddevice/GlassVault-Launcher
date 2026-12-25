@@ -126,7 +126,7 @@
     <string name="close_action">বন্ধ</string>
     <string name="continue_action">চালিয়ে যান</string>
     <string name="vault_decrypt_action">ডিক্রিপ্ট</string>
-    <string name="vault_preview_unavailable">এই ফাইলের প্রিভিউ সমর্থিত নয়। ডিক্রিপ্ট করা ডেটা অ্যাপের মেমোরিতেই থাকে (%1$d বাইট, %2$s)।</string>
+    <string name="vault_preview_unavailable">এই ফাইলের ধরন বা আকারের প্রিভিউ সমর্থিত নয়। কোনো plaintext temporary file তৈরি হয় না (%1$d বাইট, %2$s)।</string>
     <string name="archive_passphrase_label">পাসফ্রেজ / Recovery Key</string>
     <string name="photo_encrypted_label">ছবি এনক্রিপ্টেড</string>
     <string name="intruder_event_label">ইভেন্ট</string>
