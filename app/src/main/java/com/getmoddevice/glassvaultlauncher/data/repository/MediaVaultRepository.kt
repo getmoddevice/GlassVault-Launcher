@@ -46,7 +46,7 @@ class MediaVaultRepository(
         (0 until arr.length()).map { idx ->
             val obj = arr.getJSONObject(idx)
             val id = obj.getString("id")
-            require(id.matches(Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"))) { "Invalid vault item identifier" }
+            requireValidItemId(id)
             VaultMediaItem(
                 id = id,
                 originalName = obj.getString("name"),
@@ -100,6 +100,7 @@ class MediaVaultRepository(
     }
 
     suspend fun decryptItemBytes(itemId: String): ByteArray? = withContext(Dispatchers.IO) {
+        requireValidItemId(itemId)
         val file = File(vaultDir, "$itemId.bin")
         if (!file.exists()) return@withContext null
         runCatchingSafely {
@@ -109,6 +110,7 @@ class MediaVaultRepository(
     }
 
     suspend fun deleteItem(itemId: String) = withContext(Dispatchers.IO) {
+        requireValidItemId(itemId)
         val updated = listMediaItems().filterNot { it.id == itemId }
         saveIndex(updated)
         File(vaultDir, "$itemId.bin").delete()
@@ -237,6 +239,12 @@ class MediaVaultRepository(
      */
     private fun stripExifInMemory(bytes: ByteArray, mimeType: String): Pair<ByteArray, Boolean> =
         ExifMetadataStripper.strip(bytes, mimeType)
+
+    private fun requireValidItemId(id: String) {
+        require(id.matches(Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"))) {
+            "Invalid vault item identifier"
+        }
+    }
 
     private fun saveIndex(items: List<VaultMediaItem>) {
         val arr = JSONArray()
