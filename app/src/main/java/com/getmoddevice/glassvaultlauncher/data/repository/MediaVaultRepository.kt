@@ -14,6 +14,7 @@ import java.io.File
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -58,7 +59,7 @@ class MediaVaultRepository(
     }
 
     suspend fun importFromUri(uri: Uri): Result<VaultMediaItem> = withContext(Dispatchers.IO) {
-        runCatching {
+        runCatchingSafely {
             val resolver = context.contentResolver
             val mime = resolver.getType(uri) ?: "application/octet-stream"
             val displayName = queryDisplayName(uri) ?: "vault_${System.currentTimeMillis()}"
@@ -269,3 +270,12 @@ class MediaVaultRepository(
         }
     }
 }
+
+private inline fun <T> runCatchingSafely(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Throwable) {
+        Result.failure(error)
+    }
