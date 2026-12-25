@@ -50,26 +50,11 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Build R8-Minified ABI-Split Release APKs
-        run: ./gradlew assembleRelease --stacktrace
-
-      - name: Verify Release APKs and Generate SHA-256 Checksums
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p release-apks
-          find app/build/outputs/apk/release -type f -name '*.apk' -exec cp {} release-apks/ \;
-          ls -lh release-apks/
-          (cd release-apks && sha256sum *.apk > SHA256SUMS.txt)
-          cat release-apks/SHA256SUMS.txt
-
-      - name: Upload ABI-Split & Universal Release APKs
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: glassvault-launcher-release-apks
-          path: |
-            release-apks/*.apk
-            release-apks/SHA256SUMS.txt
+          name: glassvault-launcher-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
