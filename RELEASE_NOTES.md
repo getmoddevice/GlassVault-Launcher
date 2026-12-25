@@ -6,8 +6,8 @@
 **Status: Pre-release draft — not published.**
 
 ## Highlights in v1.0.0
-- **Bright 3D Glass Icons (Copyright-Free, Original-Matched):**
-  - Procedural 3D glass pipeline hue-matched to original app `Drawable` / `AdaptiveIconDrawable`, with specular rim, inner bevel, soft drop shadow, and gyro/touch parallax tilt.
+- **Procedural 3D Glass Icons:**
+  - Procedural 3D glass pipeline hue-matched to original app `Drawable` / `AdaptiveIconDrawable`, with specular rim, inner bevel, soft drop shadow, and accelerometer/touch parallax tilt.
   - Multi-Color Icon Pack Switcher (`Vivid Glass`, `Obsidian Mono`, `Neon Rim`, `Pastel Frost`, `Adaptive Original`), local `appfilter.xml` support, and per-app override/disguise.
 - **Multi-Color Glass Control Center:**
   - 6 live glass themes (`Aurora Cyan`, `Emerald Glass`, `Sunset Coral`, `Royal Violet`, `Obsidian Clear`, `Custom Accent`) and 3 layout presets (`Compact Grid`, `Sliders First`, `Capsule Dock`) with safe Android Settings/System fallbacks.
