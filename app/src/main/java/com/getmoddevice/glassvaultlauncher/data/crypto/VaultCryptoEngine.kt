@@ -33,12 +33,21 @@ class VaultCryptoEngine(
     fun generateSalt(bytes: Int = 16): ByteArray = ByteArray(bytes).also { random.nextBytes(it) }
 
     fun hashSecret(secret: String, salt: ByteArray = generateSalt()): String {
-        val spec = PBEKeySpec(secret.toCharArray(), salt, PBKDF2_ITERATIONS, 256)
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val derived = factory.generateSecret(spec).encoded
-        spec.clearPassword()
-        val encoder = Base64.getEncoder().withoutPadding()
-        return "${encoder.encodeToString(salt)}:${encoder.encodeToString(derived)}"
+        val passwordChars = secret.toCharArray()
+        val spec = PBEKeySpec(passwordChars, salt, PBKDF2_ITERATIONS, 256)
+        try {
+            val derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+            return try {
+                val encoder = Base64.getEncoder().withoutPadding()
+                "${encoder.encodeToString(salt)}:${encoder.encodeToString(derived)}"
+            } finally {
+                derived.fill(0)
+            }
+        } finally {
+            spec.clearPassword()
+            passwordChars.fill('\u0000')
+        }
     }
 
     fun verifySecret(candidate: String, storedSaltedHash: String): Boolean {
@@ -46,11 +55,25 @@ class VaultCryptoEngine(
         if (parts.size != 2) return false
         val salt = runCatching { Base64.getDecoder().decode(parts[0]) }.getOrNull() ?: return false
         val expected = runCatching { Base64.getDecoder().decode(parts[1]) }.getOrNull() ?: return false
-        val spec = PBEKeySpec(candidate.toCharArray(), salt, PBKDF2_ITERATIONS, 256)
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val actual = factory.generateSecret(spec).encoded
-        spec.clearPassword()
-        return MessageDigest.isEqual(expected, actual)
+        if (salt.size !in 8..64 || expected.size != 32) {
+            expected.fill(0)
+            return false
+        }
+        val passwordChars = candidate.toCharArray()
+        val spec = PBEKeySpec(passwordChars, salt, PBKDF2_ITERATIONS, 256)
+        try {
+            val actual = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+            return try {
+                MessageDigest.isEqual(expected, actual)
+            } finally {
+                actual.fill(0)
+                expected.fill(0)
+            }
+        } finally {
+            spec.clearPassword()
+            passwordChars.fill('\u0000')
+        }
     }
 
     /**
@@ -122,11 +145,20 @@ class VaultCryptoEngine(
     }
 
     fun deriveAesKeyFromPassphrase(passphrase: String, salt: ByteArray): SecretKey {
-        val spec = PBEKeySpec(passphrase.toCharArray(), salt, PBKDF2_ITERATIONS, 256)
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val bytes = factory.generateSecret(spec).encoded
-        spec.clearPassword()
-        return SecretKeySpec(bytes, "AES")
+        val passwordChars = passphrase.toCharArray()
+        val spec = PBEKeySpec(passwordChars, salt, PBKDF2_ITERATIONS, 256)
+        try {
+            val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+            return try {
+                SecretKeySpec(bytes, "AES")
+            } finally {
+                bytes.fill(0)
+            }
+        } finally {
+            spec.clearPassword()
+            passwordChars.fill('\u0000')
+        }
     }
 
     fun packPortableVaultBlob(payload: ByteArray, passphrase: String): ByteArray {
