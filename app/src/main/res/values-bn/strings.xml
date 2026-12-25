@@ -47,6 +47,7 @@
 
     <!-- Control Center -->
     <string name="cc_title">গ্লাস কন্ট্রোল সেন্টার</string>
+    <string name="cc_write_settings_required">উজ্জ্বলতা বা রোটেশন নিয়ন্ত্রণে GlassVault Launcher-কে System Settings পরিবর্তনের অনুমতি দিন।</string>
     <string name="cc_theme_label">গ্লাস কালার থিম</string>
     <string name="cc_theme_aurora">অরোরা সায়ান</string>
     <string name="cc_theme_emerald">এমেরাল্ড গ্লাস</string>
