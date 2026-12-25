@@ -92,11 +92,36 @@ class MediaVaultRepository(
     }
 
     /**
-     * Decrypts a vaulted item strictly into an in-memory Bitmap without writing temp files to disk.
+     * Decodes only bounded image previews in memory; large source files and unsupported formats are not decoded.
      */
     suspend fun decryptPreviewBitmap(itemId: String): Bitmap? = withContext(Dispatchers.IO) {
+        val item = runCatchingSafely { listMediaItems().firstOrNull { it.id == itemId } }.getOrNull()
+            ?: return@withContext null
+        if (item.sizeBytes > MAX_PREVIEW_SOURCE_BYTES) return@withContext null
         val plainBytes = decryptItemBytes(itemId) ?: return@withContext null
-        BitmapFactory.decodeStream(ByteArrayInputStream(plainBytes))
+        try {
+            runCatchingSafely {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(plainBytes, 0, plainBytes.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    null
+                } else {
+                    var sampleSize = 1
+                    while (bounds.outWidth / sampleSize > MAX_PREVIEW_DIMENSION ||
+                        bounds.outHeight / sampleSize > MAX_PREVIEW_DIMENSION
+                    ) {
+                        sampleSize *= 2
+                    }
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    BitmapFactory.decodeByteArray(plainBytes, 0, plainBytes.size, options)
+                }
+            }.getOrNull()
+        } finally {
+            plainBytes.fill(0)
+        }
     }
 
     suspend fun decryptItemBytes(itemId: String): ByteArray? = withContext(Dispatchers.IO) {
