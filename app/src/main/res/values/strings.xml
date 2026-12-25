@@ -133,6 +133,8 @@
     <string name="hue_value_format">Hue: %1$d°</string>
     <string name="official_brand_label">Official brand identity</string>
     <string name="founder_developer_label">Founder &amp; Developer</string>
+    <string name="getmoddevice_logo_content_description">GETMODDEVICE logo</string>
+    <string name="developer_portrait_content_description">Md Jubair portrait</string>
     <string name="recover_with_key">Unlock via Recovery Key</string>
 
     <!-- Hardening -->
