@@ -114,7 +114,7 @@
     <string name="export_vault_archive">.vault আর্কাইভ এক্সপোর্ট</string>
     <string name="import_vault_archive">.vault আর্কাইভ ইমপোর্ট</string>
     <string name="exif_stripped_badge">EXIF মুছে ফেলা • AES-256-GCM</string>
-    <string name="streaming_decrypt_badge">ইন-মেমোরি স্ট্রিম (টেম্প ফাইল ছাড়া)</string>
+    <string name="streaming_decrypt_badge">ইন-মেমোরি ডিক্রিপশন (টেম্প ফাইল ছাড়া</string>
     <string name="recovery_key_title">লোকাল ২৪-অক্ষরের রিকভারি কী</string>
     <string name="generate_recovery_key">নতুন কী তৈরি করুন</string>
     <string name="recovery_hint_label">ঐচ্ছিক লোকাল ইমেইল / ফোন হিন্ট</string>
@@ -122,13 +122,26 @@
     <string name="export_recovery_backup">এনক্রিপ্টেড ব্যাকআপ সেভ</string>
     <string name="recovery_backup_help">রিকভারি কী দিয়ে সম্পূর্ণ মিডিয়া আর্কাইভ এনক্রিপ্ট হয়। কীটি আলাদা নিরাপদ স্থানে রাখুন; অন্য ইনস্টলে ইমপোর্টের সময় এটিই পাসওয়ার্ড হিসেবে দিন।</string>
     <string name="archive_passphrase_help">কমপক্ষে ১২ অক্ষরের আলাদা পাসফ্রেজ দিন, অথবা ব্যাকআপ ফিরিয়ে আনতে আপনার ২৪-অক্ষরের Recovery Key দিন।</string>
+    <string name="cancel_action">বাতিল</string>
+    <string name="close_action">বন্ধ</string>
+    <string name="continue_action">চালিয়ে যান</string>
+    <string name="vault_decrypt_action">ডিক্রিপ্ট</string>
+    <string name="vault_preview_unavailable">এই ফাইলের প্রিভিউ সমর্থিত নয়। ডিক্রিপ্ট করা ডেটা অ্যাপের মেমোরিতেই থাকে (%1$d বাইট, %2$s)।</string>
+    <string name="archive_passphrase_label">পাসফ্রেজ / Recovery Key</string>
+    <string name="photo_encrypted_label">ছবি এনক্রিপ্টেড</string>
+    <string name="intruder_event_label">ইভেন্ট</string>
+    <string name="intruder_log_status">%1$d বার ভুল চেষ্টা • %2$s</string>
+    <string name="vault_pattern_nodes_format">%1$dটি নোড</string>
+    <string name="hue_value_format">হিউ: %1$d°</string>
+    <string name="official_brand_label">অফিশিয়াল ব্র্যান্ড পরিচয়</string>
+    <string name="founder_developer_label">প্রতিষ্ঠাতা ও ডেভেলপার</string>
     <string name="recover_with_key">রিকভারি কী দিয়ে আনলক</string>
 
     <!-- Hardening -->
     <string name="hardening_flag_secure">FLAG_SECURE (ভল্ট স্ক্রিনশট ব্লক)</string>
     <string name="hardening_recents_blur">রিসেন্ট-অ্যাপস প্রাইভেসি ব্লার</string>
     <string name="hardening_flip_lock">ফ্লিপ-টু-লক (ফোন উল্টালে লক)</string>
-    <string name="hardening_intruder_selfie">অপ্ট-ইন ইন্ট্রুডার সেলফি (৩+ ভুলে)</string>
+    <string name="hardening_intruder_selfie">অপ্ট-ইন ইন্ট্রুডার সেলফি (৩য় ভুলে)</string>
     <string name="intruder_logs_title">ইন্ট্রুডার লগ (%1$d)</string>
 
     <!-- Settings & About -->
