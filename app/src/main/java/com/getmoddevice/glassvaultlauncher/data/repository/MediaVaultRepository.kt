@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.AtomicFile
 import androidx.exifinterface.media.ExifInterface
 import com.getmoddevice.glassvaultlauncher.data.crypto.VaultCryptoEngine
 import com.getmoddevice.glassvaultlauncher.domain.model.IntruderLogEntry
@@ -31,28 +32,31 @@ class MediaVaultRepository(
         File(context.filesDir, "vault_media").apply { mkdirs() }
     }
     private val indexFile: File by lazy { File(vaultDir, "vault_index.enc") }
+    private val atomicIndex: AtomicFile by lazy { AtomicFile(indexFile) }
     private val intruderDir: File by lazy {
         File(context.filesDir, "intruder_logs").apply { mkdirs() }
     }
 
     suspend fun listMediaItems(): List<VaultMediaItem> = withContext(Dispatchers.IO) {
         if (!indexFile.exists()) return@withContext emptyList()
-        runCatching {
-            val key = crypto.getOrCreateKeystoreSecretKey()
-            val json = String(crypto.decryptWithKey(indexFile.readBytes(), key), StandardCharsets.UTF_8)
-            val arr = JSONArray(json)
-            (0 until arr.length()).map { idx ->
-                val obj = arr.getJSONObject(idx)
-                VaultMediaItem(
-                    id = obj.getString("id"),
-                    originalName = obj.getString("name"),
-                    mimeType = obj.getString("mime"),
-                    sizeBytes = obj.getLong("size"),
-                    addedAtEpochMs = obj.getLong("addedAt"),
-                    exifStripped = obj.optBoolean("exifStripped", true)
-                )
-            }
-        }.getOrDefault(emptyList())
+        val key = crypto.getOrCreateKeystoreSecretKey()
+        val json = atomicIndex.openRead().use { input ->
+            String(crypto.decryptWithKey(input.readBytes(), key), StandardCharsets.UTF_8)
+        }
+        val arr = JSONArray(json)
+        (0 until arr.length()).map { idx ->
+            val obj = arr.getJSONObject(idx)
+            val id = obj.getString("id")
+            require(id.matches(Regex("[0-9a-fA-F-]{36}"))) { "Invalid vault item identifier" }
+            VaultMediaItem(
+                id = id,
+                originalName = obj.getString("name"),
+                mimeType = obj.getString("mime"),
+                sizeBytes = obj.getLong("size"),
+                addedAtEpochMs = obj.getLong("addedAt"),
+                exifStripped = obj.optBoolean("exifStripped", true)
+            )
+        }
     }
 
     suspend fun importFromUri(uri: Uri): Result<VaultMediaItem> = withContext(Dispatchers.IO) {
@@ -67,7 +71,8 @@ class MediaVaultRepository(
             val itemId = UUID.randomUUID().toString()
             val key = crypto.getOrCreateKeystoreSecretKey()
             val encrypted = crypto.encryptWithKey(cleanBytes, key)
-            File(vaultDir, "$itemId.bin").writeBytes(encrypted)
+            val itemFile = File(vaultDir, "$itemId.bin")
+            itemFile.writeBytes(encrypted)
 
             val item = VaultMediaItem(
                 id = itemId,
@@ -77,8 +82,13 @@ class MediaVaultRepository(
                 addedAtEpochMs = System.currentTimeMillis(),
                 exifStripped = exifStripped
             )
-            val updated = listMediaItems() + item
-            saveIndex(updated)
+            try {
+                val updated = listMediaItems() + item
+                saveIndex(updated)
+            } catch (error: Throwable) {
+                itemFile.delete()
+                throw error
+            }
             item
         }
     }
@@ -101,9 +111,9 @@ class MediaVaultRepository(
     }
 
     suspend fun deleteItem(itemId: String) = withContext(Dispatchers.IO) {
-        File(vaultDir, "$itemId.bin").delete()
         val updated = listMediaItems().filterNot { it.id == itemId }
         saveIndex(updated)
+        File(vaultDir, "$itemId.bin").delete()
     }
 
     /**
@@ -116,7 +126,8 @@ class MediaVaultRepository(
             val root = JSONObject()
             val arr = JSONArray()
             for (item in items) {
-                val plain = decryptItemBytes(item.id) ?: continue
+                val plain = decryptItemBytes(item.id)
+                    ?: error("Vault item could not be decrypted: ${item.originalName}")
                 arr.put(JSONObject().apply {
                     put("id", item.id)
                     put("name", item.originalName)
@@ -135,7 +146,7 @@ class MediaVaultRepository(
                 out.write(packed)
                 out.flush()
             } ?: error("Cannot write destination .vault file")
-            items.size
+            arr.length()
         }
     }
 
@@ -174,20 +185,10 @@ class MediaVaultRepository(
         recoveryKey: String,
         contactHint: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
-            val payload = JSONObject().apply {
-                put("app", "GlassVault Launcher")
-                put("developer", "GETMODDEVICE — Md Jubair")
-                put("exportedAt", System.currentTimeMillis())
-                put("hint", contactHint)
-                put("recoveryKeyCheck", crypto.normalizeRecoveryKey(recoveryKey).takeLast(4))
-            }.toString().toByteArray(StandardCharsets.UTF_8)
-            val packed = crypto.packPortableVaultBlob(payload, crypto.normalizeRecoveryKey(recoveryKey))
-            context.contentResolver.openOutputStream(destUri)?.use { out ->
-                out.write(packed)
-                out.flush()
-            } ?: error("Unable to open backup destination")
-        }
+        @Suppress("UNUSED_VARIABLE")
+        val localHint = contactHint.trim()
+        return@withContext exportPortableVault(destUri, crypto.normalizeRecoveryKey(recoveryKey))
+            .map { Unit }
     }
 
     fun listIntruderLogs(): List<IntruderLogEntry> {
@@ -258,7 +259,16 @@ class MediaVaultRepository(
             })
         }
         val key = crypto.getOrCreateKeystoreSecretKey()
-        indexFile.writeBytes(crypto.encryptWithKey(arr.toString().toByteArray(StandardCharsets.UTF_8), key))
+        val encrypted = crypto.encryptWithKey(arr.toString().toByteArray(StandardCharsets.UTF_8), key)
+        val stream = atomicIndex.startWrite()
+        try {
+            stream.write(encrypted)
+            stream.fd.sync()
+            atomicIndex.finishWrite(stream)
+        } catch (error: Throwable) {
+            atomicIndex.failWrite(stream)
+            throw error
+        }
     }
 
     private fun queryDisplayName(uri: Uri): String? {
