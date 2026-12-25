@@ -82,6 +82,20 @@ class VaultCryptoEngineTest {
     }
 
     @Test
+    fun portableVaultArchiveRejectsTruncatedCiphertext() {
+        val blob = crypto.packPortableVaultBlob("payload".toByteArray(), "correct-horse-battery")
+        assertTrue(runCatching {
+            crypto.unpackPortableVaultBlob(blob.copyOf(blob.size - 1), "correct-horse-battery")
+        }.isFailure)
+    }
+
+    @Test
+    fun malformedCredentialHashesAreRejected() {
+        assertFalse(crypto.verifySecret("candidate", "not-a-valid-hash"))
+        assertFalse(crypto.verifySecret("candidate", "c2FsdA==:c2hvcnQ="))
+    }
+
+    @Test
     fun mediaCipherBlobRejectsTrailingBytes() {
         val key = javax.crypto.spec.SecretKeySpec(ByteArray(32) { it.toByte() }, "AES")
         val blob = crypto.encryptWithKey("payload".toByteArray(), key)
