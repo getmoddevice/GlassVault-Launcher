@@ -27,6 +27,7 @@ import android.media.ImageReader
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -198,23 +199,33 @@ class SystemControlManager(private val context: Context) {
 
     fun trySetSystemBrightness(fraction: Float): Boolean {
         return runCatching {
-            if (Settings.System.canWrite(context)) {
-                Settings.System.putInt(
-                    context.contentResolver,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-                )
-                Settings.System.putInt(
-                    context.contentResolver,
-                    Settings.System.SCREEN_BRIGHTNESS,
-                    (fraction.coerceIn(0.05f, 1f) * 255f).toInt()
-                )
-                true
-            } else {
-                false
+            if (!Settings.System.canWrite(context)) {
+                openWriteSettingsPanel()
+                return@runCatching false
             }
+            Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+            )
+            Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS,
+                (fraction.coerceIn(0.05f, 1f) * 255f).toInt()
+            )
+            true
         }.getOrDefault(false)
     }
+
+    private fun openWriteSettingsPanel(): Boolean = runCatching {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    }.getOrDefault(false)
 
     fun tryToggleAutoRotate(enable: Boolean): Boolean {
         return runCatching {
@@ -226,7 +237,7 @@ class SystemControlManager(private val context: Context) {
                 )
                 true
             } else {
-                openSafeConnectivityPanel(Settings.ACTION_DISPLAY_SETTINGS)
+                openWriteSettingsPanel()
                 false
             }
         }.getOrDefault(false)
