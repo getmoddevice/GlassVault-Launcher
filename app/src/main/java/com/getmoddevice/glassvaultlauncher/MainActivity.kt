@@ -5,6 +5,9 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -94,6 +97,9 @@ class MainActivity : AppCompatActivity() {
             val isRecentsBlurred by viewModel.isRecentsBlurred.collectAsStateWithLifecycle()
 
             var activeTab by remember { mutableStateOf(initialTab) }
+            BackHandler(enabled = activeTab != LauncherTab.HOME) {
+                activeTab = LauncherTab.HOME
+            }
             val pending by pendingTabState
             LaunchedEffect(pending) {
                 pending?.let { activeTab = it; pendingTabState.value = null }
@@ -104,7 +110,7 @@ class MainActivity : AppCompatActivity() {
 
             // Dynamic FLAG_SECURE hardening when Vault or global FLAG_SECURE is active
             LaunchedEffect(activeTab, vaultState.flagSecureEnabled, vaultState.recentsBlurEnabled) {
-                val shouldSecure = (vaultState.flagSecureEnabled && activeTab == LauncherTab.VAULT) || vaultState.recentsBlurEnabled
+                val shouldSecure = activeTab == LauncherTab.VAULT && (vaultState.flagSecureEnabled || vaultState.recentsBlurEnabled)
                 if (shouldSecure) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 } else {
@@ -112,7 +118,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 // Recents/snapshot hardening: disable recents screenshot on T+ (best effort; OEMs may vary).
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    runCatching { setRecentsScreenshotEnabled(!vaultState.recentsBlurEnabled) }
+                    runCatching { setRecentsScreenshotEnabled(!(activeTab == LauncherTab.VAULT && vaultState.recentsBlurEnabled)) }
                 }
             }
 
@@ -171,7 +177,11 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
 
-            CompositionLocalProvider(LocalContext provides localizedContext) {
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalActivityResultRegistryOwner provides this@MainActivity,
+                LocalOnBackPressedDispatcherOwner provides this@MainActivity
+            ) {
                 GlassVaultTheme(themeMode = prefs.themeMode, accentColor = accentColor) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         WallpaperBackground(
@@ -337,6 +347,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.setRecentsBlurred(false)
+        viewModel.refreshInstalledApps()
+        viewModel.refreshControlTiles()
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
