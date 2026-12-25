@@ -138,7 +138,7 @@ fun VaultScreen(
             accentColor = accentColor,
             onAttemptUnlock = onAttemptUnlock,
             onBiometricTrigger = {
-                val activity = context as? FragmentActivity
+                val activity = context.findFragmentActivity()
                 if (activity != null) {
                     BiometricAuthHelper.authenticate(
                         activity = activity,
@@ -833,4 +833,14 @@ private fun HardeningToggleRow(
             Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
+}
+
+
+private fun Context.findFragmentActivity(): FragmentActivity? {
+    var current: Context? = this
+    while (current != null) {
+        if (current is FragmentActivity) return current
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    return null
 }
