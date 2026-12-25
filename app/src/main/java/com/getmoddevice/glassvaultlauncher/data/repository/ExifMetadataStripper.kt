@@ -114,6 +114,18 @@ internal object ExifMetadataStripper {
         if (offset != bytes.size) return bytes to false
         if (!removed) return bytes to true
         val result = out.toByteArray()
+        var chunkOffset = 12
+        while (chunkOffset + 18 <= result.size) {
+            val type = ascii(result, chunkOffset, 4)
+            val chunkLength = readU32Le(result, chunkOffset + 4) ?: break
+            if (type == "VP8X" && chunkLength >= 10) {
+                result[chunkOffset + 8] = (u8(result[chunkOffset + 8]) and 0xF7).toByte()
+                break
+            }
+            val step = 8L + chunkLength + (chunkLength and 1L)
+            if (step > (result.size - chunkOffset).toLong()) break
+            chunkOffset += step.toInt()
+        }
         writeU32Le(result, 4, result.size - 8)
         return result to true
     }
