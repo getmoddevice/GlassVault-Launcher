@@ -166,11 +166,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun refreshVaultInventory() {
         viewModelScope.launch {
-            runCatching { mediaRepo.listMediaItems() }
-                .onSuccess { _vaultMedia.value = it }
-                .onFailure {
-                    _statusBanner.value = "Vault index could not be read safely: ${it.localizedMessage ?: "unknown error"}"
-                }
+            try {
+                _vaultMedia.value = mediaRepo.listMediaItems()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _statusBanner.value = "Vault index could not be read safely: ${error.localizedMessage ?: "unknown error"}"
+            }
             _intruderLogs.value = mediaRepo.listIntruderLogs()
         }
     }
