@@ -120,7 +120,7 @@ class MediaVaultRepository(
      */
     suspend fun exportPortableVault(destUri: Uri, passphrase: String, backupHint: String? = null): Result<Int> = withContext(Dispatchers.IO) {
         runCatchingSafely {
-            require(passphrase.length >= 4) { "Passphrase must be at least 4 characters" }
+            require(passphrase.trim().length >= 12) { "Passphrase must be at least 12 characters or use the 24-character recovery key" }
             val items = listMediaItems()
             val root = JSONObject()
             val arr = JSONArray()
