@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p debug-apks
-          find app/build/outputs/apk/debug -type f -name '*.apk' -print -exec cp {} debug-apks/ \\;
+          find app/build/outputs/apk/debug -type f -name '*.apk' -print -exec cp {} debug-apks/ \;
           if ! compgen -G 'debug-apks/*.apk' > /dev/null; then
             echo "::error::Gradle completed but no debug APKs were found"
             find app/build/outputs -maxdepth 5 -type f -print || true
