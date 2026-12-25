@@ -608,7 +608,7 @@ private fun DockPickerDialog(
             }
         },
         confirmButton = { TextButton(onClick = { onPick(null) }) { Text(stringResource(R.string.reset_override)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel_action)) } }
     )
 }
 
@@ -641,13 +641,13 @@ private fun AppOverrideDialog(
                         })
                     }
                 }
-                Text("Hue: ${customHue.toInt()}°", color = Color(0xFFE2E8F0))
+                Text(stringResource(R.string.hue_value_format, customHue.toInt()), color = Color(0xFFE2E8F0))
                 Slider(value = customHue, onValueChange = { customHue = it }, valueRange = 0f..360f)
                 OutlinedButton(onClick = onHideInVault, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.hide_in_vault)) }
             }
         },
         confirmButton = { Button(onClick = { onSave(AppOverride(packageName = app.info.packageName, customLabel = customLabel.trim(), customHue = customHue, disguisePreset = disguise, overridePack = existing?.overridePack)) }, colors = ButtonDefaults.buttonColors(containerColor = accentColor)) { Text(stringResource(R.string.save_override)) } },
-        dismissButton = { Row { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_override)) }; TextButton(onClick = onDismiss) { Text("Cancel") } } }
+        dismissButton = { Row { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_override)) }; TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel_action)) } } }
     )
 }
 
