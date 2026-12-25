@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.Settings
+import java.io.ByteArrayOutputStream
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.getmoddevice.glassvaultlauncher.data.icons.AppFilterParser
@@ -147,7 +148,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             prefsRepo.customAppFilterXmlFlow.collect { customXml ->
                 if (!customXml.isNullOrBlank()) {
-                    _appFilterConfig.value = AppFilterParser.parse(customXml)
+                    runCatching { AppFilterParser.parse(customXml) }
+                        .onSuccess { _appFilterConfig.value = it }
+                        .onFailure {
+                            _statusBanner.value = "Saved appfilter.xml was rejected: ${it.localizedMessage ?: "invalid XML"}"
+                        }
                 }
             }
         }
@@ -234,19 +239,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun importAppFilterXml(uri: Uri) = viewModelScope.launch {
-        runCatching {
-            getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
-                String(stream.readBytes(), StandardCharsets.UTF_8)
+        try {
+            val xml = getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = stream.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 1_048_576) { "appfilter.xml exceeds the 1 MiB safety limit" }
+                    output.write(buffer, 0, count)
+                }
+                String(output.toByteArray(), StandardCharsets.UTF_8)
             }.orEmpty()
-        }.onSuccess { xml ->
-            if (xml.isNotBlank()) {
-                prefsRepo.setCustomAppFilterXml(xml)
-                val parsed = AppFilterParser.parse(xml)
-                _appFilterConfig.value = parsed
-                _statusBanner.value = "appfilter.xml: ${parsed.mappings.size} items"
-            }
-        }.onFailure {
-            _statusBanner.value = it.localizedMessage ?: "appfilter.xml error"
+            require(xml.isNotBlank()) { "Selected appfilter.xml is empty or unreadable" }
+            val parsed = AppFilterParser.parse(xml)
+            prefsRepo.setCustomAppFilterXml(xml)
+            _appFilterConfig.value = parsed
+            _statusBanner.value = "appfilter.xml: ${parsed.mappings.size} items"
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            _statusBanner.value = error.localizedMessage ?: "appfilter.xml error"
         }
     }
 
