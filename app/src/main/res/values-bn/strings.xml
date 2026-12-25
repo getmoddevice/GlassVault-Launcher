@@ -135,6 +135,8 @@
     <string name="hue_value_format">হিউ: %1$d°</string>
     <string name="official_brand_label">অফিশিয়াল ব্র্যান্ড পরিচয়</string>
     <string name="founder_developer_label">প্রতিষ্ঠাতা ও ডেভেলপার</string>
+    <string name="getmoddevice_logo_content_description">GETMODDEVICE লোগো</string>
+    <string name="developer_portrait_content_description">মোঃ জুবায়েরের ছবি</string>
     <string name="recover_with_key">রিকভারি কী দিয়ে আনলক</string>
 
     <!-- Hardening -->
