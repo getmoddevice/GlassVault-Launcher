@@ -3,31 +3,38 @@
 **Project Path:** `/data/user/0/ai.antigem/files/home/projects/glassvault-launcher`  
 **Package / App ID:** `com.getmoddevice.glassvaultlauncher`  
 **Identity Lock:** `GETMODDEVICE — Md Jubair` | `ডেভেলপড বাই মোহাম্মদ জুবায়ের`  
-**Last Updated:** 2026-12-25 — **READY_FOR_USER_RELEASE_DECISION (all local builds/signing/tests passed)**
+**Last Updated:** 2026-12-25 — **IN_PROGRESS — no final release; real-device QA is mandatory**
 
 ---
 
 ## 1) Exact status (verified)
 
-### Completed / passing
-- **Source complete:** Kotlin + Jetpack Compose + Material 3 + Clean Architecture + DataStore + BiometricPrompt + ExifInterface + AES-256-GCM + PBKDF2-HMAC-SHA256 + `en`/`bn` strings + GitHub Actions CI/CD + docs (`README.md`, `RELEASE_NOTES.md`, `PRIVACY.md`, `LICENSE`).
-- **JVM unit tests PASSED (7/7, 0 failures):** `:app:testDebugUnitTest` BUILD SUCCESSFUL (2026-12-25 04:33).
-  - `com.getmoddevice.glassvaultlauncher.GlassIconAndAppFilterTest`
-  - `com.getmoddevice.glassvaultlauncher.VaultCryptoEngineTest`
-  - Test results: `app/build/test-results/testDebugUnitTest/TEST-*.xml`
-- **Release compile/lint passed before stall:** `compileReleaseKotlin` and `lintVitalRelease` completed in the release run (seen in background task `task-233` log) before R8.
-- **Web preview verified (browser_mcp, mobile WebView):** all key flows passed (icon packs/appfilter parsing, parallax tilt, Home/Lock dual wallpapers+blur, 5 clock styles, 4 lock animations + Reduced Motion, Control Center themes/accent/layouts/tiles, app override/disguise + drawer search, Vault PIN/Pattern/Biometric/auto-hide/5-attempt cooldown/Recovery Key/Media decrypt/Intruder Selfie/Recents blur/Flip-to-Lock, Bangla/English, Dark/Light, GETMODDEVICE attribution). `consoleErrorCount: 0`, `networkErrorCount: 0`.
-- **Hygiene:** no TODO/FIXME/PLACEHOLDER markers; no Play Console / paid billing dependencies.
+### Latest verified CI snapshot
+- Repository: `getmoddevice/GlassVault-Launcher`
+- PR #1 remains open and unmerged; no release tag or GitHub Release has been created.
+- CI run #34: commit `40627ffc36ff4770bcf393dad736e60460649c41` — JVM Unit Tests PASS, Android Lint PASS, Debug APK Build PASS, APK collection/upload PASS.
+- Debug artifact: `glassvault-launcher-debug-apk`, 36,706,080 bytes, SHA-256 `28666bc88078f7a12e7fe7ef705e963aae165ddba247cbc3e9d351b0772acd45`; artifact retention expires 2027-01-08 UTC.
+- Test inventory at that snapshot: 12 JVM tests across `GlassIconAndAppFilterTest` and `VaultCryptoEngineTest`.
+- **Important:** later commits after `40627ffc` add further lifecycle, UI-localization, and widget cleanup changes. They still require a fresh full CI run before being considered verified.
 
-### Completed after handoff (2026-12-25)
-- **Signing keystore created & integrated:** `signing/glassvault-release.jks` (PKCS12, RSA-2048, alias `glassvault`, SHA256 cert `c271b3f94e9c0ad8084ba822e442f4c19b4c1dbdd66eee1372261c9b132cce43`), configured via `keystore.properties` + `app/build.gradle.kts`; both gitignored.
-- **Phone-storage backup:** `/sdcard/GlassVaultLauncher-signing/` (`glassvault-release.jks`, `keystore.properties.txt`, `SIGNING_BACKUP_README.txt`).
-- **`:app:assembleDebug` BUILD SUCCESSFUL (5m54s).**
-- **`:app:assembleRelease` BUILD SUCCESSFUL (10m14s, minify/shrink enabled)** with `--no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1792m -XX:MaxMetaspaceSize=640m"`.
-- **Release APKs verified with apksigner:** v2 signature `Verifies`, signer DN `CN=Md Jubair, OU=GETMODDEVICE, O=GETMODDEVICE, L=Dhaka, ST=Dhaka, C=BD`.
-- **Final artifacts + checksums:** `release-apks/` with 4 APKs + `SHA256SUMS.txt`.
+### Implemented hardening in the current branch
+- Compose Activity Result Registry and back-dispatcher owners are provided from the hosting Activity; Vault biometric prompt receives the real `FragmentActivity`.
+- Back navigation, dock fallback intents, installed-app enumeration, system control refresh, and sensor sampling are hardened.
+- Vault index corruption no longer silently becomes an empty Vault; index writes use `AtomicFile`, media imports roll back partial writes, and item identifiers are validated before file access.
+- Recovery-key attempts share the Vault cooldown; portable exports fail if any item cannot be decrypted; recovery export now contains the encrypted media archive and uses the displayed Recovery Key.
+- Archive passphrases no longer default to a predictable value and require at least 12 characters; recovery key is accepted as the archive password.
+- Encrypted blob parsing rejects trailing data; PBKDF2 password buffers are cleared after use.
+- JPEG/PNG/WebP EXIF containers are removed without re-encoding image pixels where supported; unsupported formats are retained unchanged and marked as not stripped.
+- Custom icon-pack XML parsing is hardened against XXE and oversized files; invalid imports are rejected before preferences are changed.
+- Camera and WRITE_SETTINGS permissions are requested through the appropriate Android flows; wallpaper decoding is downsampled; sensor and widget-host listeners are lifecycle-aware.
 
----
+### Pending / not verified
+- Physical-device QA is **not done**. Biometric hardware, OEM settings panels, camera/flash behavior, widget host behavior, launcher role/default selection, app install/uninstall refresh, orientation, memory pressure, process death, and real media restore must be exercised on actual devices.
+- Latest commits after CI run #34 must complete Unit Tests, Android Lint, Debug APK Build, and Artifact Upload again.
+- Signed release build/signature verification is not part of normal PR CI and has not been run for the current branch.
+- The HTML preview is a UI aid only; it cannot validate Android runtime behavior.
+- Do not merge, tag, publish, or create a final release until the device matrix passes and the user explicitly approves release.
+
 
 ## 2) Where it got stuck (exact bottleneck)
 
