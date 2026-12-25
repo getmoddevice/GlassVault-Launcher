@@ -145,7 +145,7 @@ class MainActivity : AppCompatActivity() {
 
             // Hardware parallax and Flip-to-Lock sensors run only while the launcher is foregrounded.
             val lifecycleOwner = LocalLifecycleOwner.current
-            DisposableEffect(lifecycleOwner, prefs.parallaxTiltEnabled, vaultState.flipToLockEnabled) {
+            DisposableEffect(lifecycleOwner, prefs.parallaxTiltEnabled, vaultState.flipToLockEnabled, vaultState.isUnlocked) {
                 val controller = SensorParallaxController(
                     context = this@MainActivity,
                     onTiltChanged = { pitch, roll ->
@@ -155,16 +155,18 @@ class MainActivity : AppCompatActivity() {
                         }
                     },
                     onFaceDownFlip = {
-                        viewModel.lockVaultNow()
-                        activeTab = LauncherTab.HOME
+                        if (vaultState.isUnlocked) {
+                            viewModel.lockVaultNow()
+                            if (activeTab == LauncherTab.VAULT) activeTab = LauncherTab.HOME
+                        }
                     }
                 ).apply {
-                    flipToLockEnabled = vaultState.flipToLockEnabled
+                    flipToLockEnabled = vaultState.flipToLockEnabled && vaultState.isUnlocked
                 }
                 val observer = LifecycleEventObserver { _, event ->
                     when (event) {
                         Lifecycle.Event.ON_RESUME -> {
-                            if (prefs.parallaxTiltEnabled || vaultState.flipToLockEnabled) controller.start()
+                            if (prefs.parallaxTiltEnabled || (vaultState.flipToLockEnabled && vaultState.isUnlocked)) controller.start()
                         }
                         Lifecycle.Event.ON_PAUSE -> controller.stop()
                         else -> Unit
