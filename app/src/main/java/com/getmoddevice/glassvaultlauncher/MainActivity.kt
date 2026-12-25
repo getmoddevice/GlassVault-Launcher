@@ -51,6 +51,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.getmoddevice.glassvaultlauncher.domain.model.AppLanguage
 import com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode
@@ -140,8 +143,9 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // Hardware 3D gyro/accel parallax + Flip-to-Lock Vault guard
-            DisposableEffect(prefs.parallaxTiltEnabled, vaultState.flipToLockEnabled) {
+            // Hardware parallax and Flip-to-Lock sensors run only while the launcher is foregrounded.
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner, prefs.parallaxTiltEnabled, vaultState.flipToLockEnabled) {
                 val controller = SensorParallaxController(
                     context = this@MainActivity,
                     onTiltChanged = { pitch, roll ->
@@ -156,9 +160,24 @@ class MainActivity : AppCompatActivity() {
                     }
                 ).apply {
                     flipToLockEnabled = vaultState.flipToLockEnabled
-                    start()
                 }
-                onDispose { controller.stop() }
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_RESUME -> {
+                            if (prefs.parallaxTiltEnabled || vaultState.flipToLockEnabled) controller.start()
+                        }
+                        Lifecycle.Event.ON_PAUSE -> controller.stop()
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                    (prefs.parallaxTiltEnabled || vaultState.flipToLockEnabled)
+                ) controller.start()
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                    controller.stop()
+                }
             }
 
             LaunchedEffect(statusBanner) {
