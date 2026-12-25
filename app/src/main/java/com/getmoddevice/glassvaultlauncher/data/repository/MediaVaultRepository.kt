@@ -71,9 +71,9 @@ class MediaVaultRepository(
             val key = crypto.getOrCreateKeystoreSecretKey()
             val encrypted = crypto.encryptWithKey(cleanBytes, key)
             val itemFile = File(vaultDir, "$itemId.bin")
-            itemFile.writeBytes(encrypted)
-
-            val item = VaultMediaItem(
+            try {
+                itemFile.writeBytes(encrypted)
+                val item = VaultMediaItem(
                 id = itemId,
                 originalName = displayName,
                 mimeType = mime,
@@ -81,14 +81,13 @@ class MediaVaultRepository(
                 addedAtEpochMs = System.currentTimeMillis(),
                 exifStripped = exifStripped
             )
-            try {
                 val updated = listMediaItems() + item
                 saveIndex(updated)
+                item
             } catch (error: Throwable) {
                 itemFile.delete()
                 throw error
             }
-            item
         }
     }
 
@@ -167,8 +166,8 @@ class MediaVaultRepository(
                     val newId = UUID.randomUUID().toString()
                     val raw = java.util.Base64.getDecoder().decode(obj.getString("dataB64"))
                     val itemFile = File(vaultDir, "$newId.bin")
-                    itemFile.writeBytes(crypto.encryptWithKey(raw, key))
                     createdFiles += itemFile
+                    itemFile.writeBytes(crypto.encryptWithKey(raw, key))
                     existing += VaultMediaItem(
                         id = newId,
                         originalName = obj.getString("name"),
