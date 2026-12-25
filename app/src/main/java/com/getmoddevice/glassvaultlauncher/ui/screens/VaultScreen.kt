@@ -555,7 +555,7 @@ private fun MediaVaultTab(
 ) {
     var previewItem by remember { mutableStateOf<VaultMediaItem?>(null) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var archivePassphrase by remember { mutableStateOf("glassvault") }
+    var archivePassphrase by remember { mutableStateOf("") }
     var showArchiveDialog by remember { mutableStateOf<Boolean?>(null) }
 
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -664,19 +664,26 @@ private fun MediaVaultTab(
             onDismissRequest = { showArchiveDialog = null },
             title = { Text(if (isExport) stringResource(R.string.export_vault_archive) else stringResource(R.string.import_vault_archive)) },
             text = {
-                OutlinedTextField(
-                    value = archivePassphrase,
-                    onValueChange = { archivePassphrase = it },
-                    label = { Text("Passphrase / Recovery Key") },
-                    singleLine = true
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = archivePassphrase,
+                        onValueChange = { archivePassphrase = it },
+                        label = { Text("Passphrase / Recovery Key") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    Text(stringResource(R.string.archive_passphrase_help), style = MaterialTheme.typography.bodySmall)
+                }
             },
             confirmButton = {
-                Button(onClick = {
-                    showArchiveDialog = null
-                    if (isExport) exportLauncher.launch("glassvault-backup.vault")
-                    else importLauncher.launch(arrayOf("*/*"))
-                }) { Text("Continue") }
+                Button(
+                    enabled = archivePassphrase.trim().length >= 12,
+                    onClick = {
+                        showArchiveDialog = null
+                        if (isExport) exportLauncher.launch("glassvault-backup.vault")
+                        else importLauncher.launch(arrayOf("*/*"))
+                    }
+                ) { Text("Continue") }
             },
             dismissButton = { TextButton(onClick = { showArchiveDialog = null }) { Text("Cancel") } }
         )
