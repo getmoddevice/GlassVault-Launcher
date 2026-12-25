@@ -263,7 +263,7 @@ private fun VaultSetupView(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("${stringResource(R.string.vault_pattern_label)} (${pattern.length} nodes)", color = Color(0xFFE2E8F0))
+                Text("${stringResource(R.string.vault_pattern_label)} (${stringResource(R.string.vault_pattern_nodes_format, pattern.length)})", color = Color(0xFFE2E8F0))
                 PatternGridInput(
                     accentColor = accentColor,
                     onPatternCompleted = { drawn -> pattern = drawn }
@@ -623,7 +623,7 @@ private fun MediaVaultTab(
                         )
                     }
                     TextButton(onClick = { previewItem = item }) {
-                        Text("Decrypt")
+                        Text(stringResource(R.string.vault_decrypt_action))
                     }
                     IconButton(onClick = { onDeleteItem(item.id) }) {
                         Icon(Icons.Rounded.Delete, contentDescription = null, tint = Color(0xFFFB7185))
@@ -651,10 +651,10 @@ private fun MediaVaultTab(
                             .clip(RoundedCornerShape(16.dp))
                     )
                 } else {
-                    Text("Encrypted stream decrypted in memory (${openPreview.sizeBytes} bytes, ${openPreview.mimeType})")
+                    Text(stringResource(R.string.vault_preview_unavailable, openPreview.sizeBytes, openPreview.mimeType))
                 }
             },
-            confirmButton = { TextButton(onClick = { previewItem = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { previewItem = null }) { Text(stringResource(R.string.close_action)) } }
         )
     }
 
@@ -668,7 +668,7 @@ private fun MediaVaultTab(
                     OutlinedTextField(
                         value = archivePassphrase,
                         onValueChange = { archivePassphrase = it },
-                        label = { Text("Passphrase / Recovery Key") },
+                        label = { Text(stringResource(R.string.archive_passphrase_label)) },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true
                     )
@@ -683,9 +683,9 @@ private fun MediaVaultTab(
                         if (isExport) exportLauncher.launch("glassvault-backup.vault")
                         else importLauncher.launch(arrayOf("*/*"))
                     }
-                ) { Text("Continue") }
+                ) { Text(stringResource(R.string.continue_action)) }
             },
-            dismissButton = { TextButton(onClick = { showArchiveDialog = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showArchiveDialog = null }) { Text(stringResource(R.string.cancel_action)) } }
         )
     }
 }
@@ -815,7 +815,7 @@ private fun HardeningTab(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(DateFormat.getDateTimeInstance().format(Date(log.timestampEpochMs)))
-                    Text("${log.failedAttemptCount} fails • ${if (log.hasSnapshot) "Photo Encrypted" else "Event"}")
+                    Text(stringResource(R.string.intruder_log_status, log.failedAttemptCount, stringResource(if (log.hasSnapshot) R.string.photo_encrypted_label else R.string.intruder_event_label)))
                 }
             }
         }
