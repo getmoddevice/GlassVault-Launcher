@@ -6,12 +6,10 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.AtomicFile
-import androidx.exifinterface.media.ExifInterface
 import com.getmoddevice.glassvaultlauncher.data.crypto.VaultCryptoEngine
 import com.getmoddevice.glassvaultlauncher.domain.model.IntruderLogEntry
 import com.getmoddevice.glassvaultlauncher.domain.model.VaultMediaItem
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.util.UUID
@@ -237,24 +235,8 @@ class MediaVaultRepository(
      * Strips EXIF metadata in memory without writing temporary plaintext files.
      * Re-encodes JPEG/PNG/WebP images cleanly via BitmapFactory + Bitmap.compress so GPS/camera tags are removed.
      */
-    private fun stripExifInMemory(bytes: ByteArray, mimeType: String): Pair<ByteArray, Boolean> {
-        if (!mimeType.startsWith("image/")) return bytes to false
-        return runCatching {
-            val exif = ExifInterface(ByteArrayInputStream(bytes))
-            val hadExif = exif.getAttribute(ExifInterface.TAG_DATETIME) != null ||
-                exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE) != null ||
-                exif.getAttribute(ExifInterface.TAG_MAKE) != null
-
-            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return bytes to hadExif
-            val format = if (mimeType.contains("png")) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
-            val clean = ByteArrayOutputStream().use { out ->
-                decoded.compress(format, 94, out)
-                out.toByteArray()
-            }
-            decoded.recycle()
-            clean to true
-        }.getOrDefault(bytes to false)
-    }
+    private fun stripExifInMemory(bytes: ByteArray, mimeType: String): Pair<ByteArray, Boolean> =
+        ExifMetadataStripper.strip(bytes, mimeType)
 
     private fun saveIndex(items: List<VaultMediaItem>) {
         val arr = JSONArray()
