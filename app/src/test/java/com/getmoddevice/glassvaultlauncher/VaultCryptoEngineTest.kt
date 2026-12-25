@@ -48,4 +48,23 @@ class VaultCryptoEngineTest {
         }.isFailure
         assertTrue(failed)
     }
+
+    @Test
+    fun portableVaultArchiveRejectsTrailingBytes() {
+        val blob = crypto.packPortableVaultBlob("payload".toByteArray(), "correct-horse-battery")
+        val tampered = blob + byteArrayOf(0x01)
+        assertTrue(runCatching {
+            crypto.unpackPortableVaultBlob(tampered, "correct-horse-battery")
+        }.isFailure)
+    }
+
+    @Test
+    fun mediaCipherBlobRejectsTrailingBytes() {
+        val key = javax.crypto.spec.SecretKeySpec(ByteArray(32) { it.toByte() }, "AES")
+        val blob = crypto.encryptWithKey("payload".toByteArray(), key)
+        assertArrayEquals("payload".toByteArray(), crypto.decryptWithKey(blob, key))
+        assertTrue(runCatching {
+            crypto.decryptWithKey(blob + byteArrayOf(0x01), key)
+        }.isFailure)
+    }
 }
