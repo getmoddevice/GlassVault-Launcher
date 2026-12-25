@@ -37,7 +37,7 @@ internal object ExifMetadataStripper {
 
             if (marker == 0xDA || marker == 0xD9) {
                 out.write(bytes, markerStart, bytes.size - markerStart)
-                return out.toByteArray() to trueIfScanned(removed)
+                return out.toByteArray() to true
             }
             if (marker == 0xD8 || marker == 0x01 || marker in 0xD0..0xD7) {
                 out.write(bytes, markerStart, offset - markerStart)
@@ -89,7 +89,8 @@ internal object ExifMetadataStripper {
     }
 
     private fun stripWebp(bytes: ByteArray): Pair<ByteArray, Boolean> {
-        if (bytes.size < 12 || ascii(bytes, 0, 4) != "RIFF" || ascii(bytes, 8, 4) != "WEBP") {
+        if (bytes.size < 12 || ascii(bytes, 0, 4) != "RIFF" || ascii(bytes, 8, 4) != "WEBP" ||
+            readU32Le(bytes, 4) != (bytes.size - 8).toLong()) {
             return bytes to false
         }
         val out = ByteArrayOutputStream(bytes.size)
@@ -117,7 +118,6 @@ internal object ExifMetadataStripper {
         return result to true
     }
 
-    private fun trueIfScanned(removed: Boolean) = true
     private fun u8(value: Byte) = value.toInt() and 0xFF
     private fun ascii(bytes: ByteArray, offset: Int, length: Int) =
         String(bytes, offset, length, StandardCharsets.US_ASCII)
