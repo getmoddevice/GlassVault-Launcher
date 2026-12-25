@@ -1,5 +1,11 @@
 package com.getmoddevice.glassvaultlauncher.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,6 +75,21 @@ fun ControlCenterScreen(
     modifier: Modifier = Modifier
 ) {
     val customPalette = listOf(0xFF38BDF8L, 0xFF10B981L, 0xFFF43F5EL, 0xFFA855F7L, 0xFFF59E0BL, 0xFFEC4899L)
+    val context = LocalContext.current
+    val flashlightPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) onTileClick("flashlight")
+    }
+    fun handleTileClick(tileId: String) {
+        if (tileId == "flashlight" &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+        ) {
+            flashlightPermissionLauncher.launch(Manifest.permission.CAMERA)
+        } else {
+            onTileClick(tileId)
+        }
+    }
 
     Column(
         modifier = modifier
