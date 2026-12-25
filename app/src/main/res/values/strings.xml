@@ -124,7 +124,7 @@
     <string name="close_action">Close</string>
     <string name="continue_action">Continue</string>
     <string name="vault_decrypt_action">Decrypt</string>
-    <string name="vault_preview_unavailable">Preview unavailable for this file type. Decrypted data stays in app memory (%1$d bytes, %2$s).</string>
+    <string name="vault_preview_unavailable">Preview unavailable for this file type or size. No plaintext temporary file is created (%1$d bytes, %2$s).</string>
     <string name="archive_passphrase_label">Passphrase / Recovery Key</string>
     <string name="photo_encrypted_label">Photo Encrypted</string>
     <string name="intruder_event_label">Event</string>
