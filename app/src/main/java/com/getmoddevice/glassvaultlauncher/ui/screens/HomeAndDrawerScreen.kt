@@ -57,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -210,37 +211,64 @@ private fun HomeModeView(
         onDispose { runCatching { appWidgetHost.stopListening() } }
     }
     var widgets by remember(preferences.homeWidgets) { mutableStateOf(parseWidgets(preferences.homeWidgets)) }
-    val bindWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data ?: return@rememberLauncherForActivityResult
-        val appWidgetId = data.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-        if (appWidgetId == -1) return@rememberLauncherForActivityResult
-        val info = appWidgetManager.getAppWidgetInfo(appWidgetId) ?: return@rememberLauncherForActivityResult
-        val label = info.loadLabel(context.packageManager)?.toString() ?: "Widget"
-        val next = widgets + WidgetState(appWidgetId, 24, 60 + widgets.size * 110, 300, 140, label)
-        widgets = next
-        onUpdateHomeWidgets(encodeWidgets(next))
-    }
+    var pendingWidgetId by remember { mutableIntStateOf(AppWidgetManager.INVALID_APPWIDGET_ID) }
 
-    val pickWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data ?: return@rememberLauncherForActivityResult
-        val appWidgetId = data.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-        if (appWidgetId == -1) return@rememberLauncherForActivityResult
+    fun addWidgetToHome(appWidgetId: Int) {
         val info = appWidgetManager.getAppWidgetInfo(appWidgetId)
         if (info == null) {
-            val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            if (pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                appWidgetHost.deleteAppWidgetId(pendingWidgetId)
+                pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             }
-            bindWidgetLauncher.launch(bind)
-            return@rememberLauncherForActivityResult
+            return
         }
         val label = info.loadLabel(context.packageManager)?.toString() ?: "Widget"
         val next = widgets + WidgetState(appWidgetId, 24, 60 + widgets.size * 110, 300, 140, label)
         widgets = next
         onUpdateHomeWidgets(encodeWidgets(next))
+        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    }
+
+    fun discardPendingWidget() {
+        if (pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            runCatching { appWidgetHost.deleteAppWidgetId(pendingWidgetId) }
+            pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+        }
+    }
+
+    val bindWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) {
+            discardPendingWidget()
+        } else {
+            val id = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+                ?: pendingWidgetId
+            if (id == AppWidgetManager.INVALID_APPWIDGET_ID) discardPendingWidget()
+            else addWidgetToHome(id)
+        }
+    }
+
+    val pickWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) {
+            discardPendingWidget()
+        } else {
+            val id = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+                ?: pendingWidgetId
+            if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
+                discardPendingWidget()
+            } else if (appWidgetManager.getAppWidgetInfo(id) == null) {
+                val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                }
+                bindWidgetLauncher.launch(bind)
+            } else {
+                addWidgetToHome(id)
+            }
+        }
     }
 
     fun requestAddWidget() {
         val id = appWidgetHost.allocateAppWidgetId()
+        pendingWidgetId = id
         val pick = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         }
