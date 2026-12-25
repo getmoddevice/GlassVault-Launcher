@@ -269,16 +269,19 @@ class SensorParallaxController(
     private var lastTiltDispatchMs = 0L
     private var lastPitch = 0f
     private var lastRoll = 0f
+    private var isListening = false
     var flipToLockEnabled: Boolean = true
 
     fun start() {
-        accelSensor?.let {
-            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
-        }
+        if (isListening) return
+        val sensor = accelSensor ?: return
+        isListening = sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI) == true
     }
 
     fun stop() {
+        if (!isListening) return
         sensorManager?.unregisterListener(this)
+        isListening = false
     }
 
     override fun onSensorChanged(event: SensorEvent) {
