@@ -62,6 +62,7 @@ Test at least one primary target device and, where available, one older supporte
 - [ ] Verify a correct Recovery Key unlocks only after cooldown rules permit it.
 - [ ] Background the app, open Recents, take screenshots, and screen-record while Vault is open; verify Vault-only FLAG_SECURE and configured Recents privacy behavior.
 - [ ] While Vault is unlocked, press Home and open Recents; return to GlassVault and verify authentication is required again.
+- [ ] While Vault is unlocked, turn the screen off with the power button; unlock the device and verify Vault authentication is required again.
 - [ ] From Vault, launch the system document picker for import/export; verify the result callback completes and the selected operation is not lost.
 - [ ] Navigate away while Vault is unlocked, use Flip-to-Lock, and verify it locks the Vault without unexpectedly navigating from unrelated screens.
 - [ ] Disable each hardening option and verify the behavior changes immediately.
