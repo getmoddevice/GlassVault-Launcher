@@ -45,6 +45,7 @@
 
     <!-- Control Center -->
     <string name="cc_title">Glass Control Center</string>
+    <string name="cc_write_settings_required">Allow GlassVault Launcher to modify system settings to control brightness or rotation.</string>
     <string name="cc_theme_label">Glass Color Theme</string>
     <string name="cc_theme_aurora">Aurora Cyan</string>
     <string name="cc_theme_emerald">Emerald Glass</string>
