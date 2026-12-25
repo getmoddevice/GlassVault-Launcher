@@ -94,6 +94,7 @@ import kotlin.math.hypot
 
 @Composable
 fun VaultScreen(
+    activity: FragmentActivity,
     vaultState: VaultSecurityState,
     preferences: LauncherPreferences,
     apps: List<LoadedAppRecord>,
@@ -138,9 +139,7 @@ fun VaultScreen(
             accentColor = accentColor,
             onAttemptUnlock = onAttemptUnlock,
             onBiometricTrigger = {
-                val activity = context.findFragmentActivity()
-                if (activity != null) {
-                    BiometricAuthHelper.authenticate(
+                BiometricAuthHelper.authenticate(
                         activity = activity,
                         title = context.getString(R.string.vault_title),
                         subtitle = context.getString(R.string.vault_locked_subtitle),
@@ -148,7 +147,6 @@ fun VaultScreen(
                         onSuccess = onBiometricSuccess,
                         onError = {}
                     )
-                }
             },
             onUnlockWithRecoveryKey = onUnlockWithRecoveryKey,
             modifier = modifier
@@ -836,11 +834,3 @@ private fun HardeningToggleRow(
 }
 
 
-private fun Context.findFragmentActivity(): FragmentActivity? {
-    var current: Context? = this
-    while (current != null) {
-        if (current is FragmentActivity) return current
-        current = (current as? ContextWrapper)?.baseContext
-    }
-    return null
-}
