@@ -51,40 +51,15 @@
 
 ---
 
-## 3) Exact next steps for the next model (copy/paste)
+## 3) Mandatory next steps — no final release yet
 
-Run from project root:
+1. Re-run the complete GitHub Actions workflow against the **latest branch head** after all changes. Confirm Unit Tests, Android Lint, Debug APK Build, APK collection, and artifact upload.
+2. Install the generated **debug** APK on real Android devices before considering a release. Test at minimum one current Android device and one older supported API level where available.
+3. Complete the physical-device matrix: launcher default-role selection and startup; app list refresh after install/uninstall; Home/Drawer/back navigation; widgets and cancellation; wallpapers after process restart; rotation/brightness special access; flashlight permission and hardware; biometric success/cancel/system lockout; PIN/Pattern/Recovery Key; five-failure cooldown; Vault-only screenshot blocking; media import/preview/delete/export/import; recovery-key archive restore; EXIF handling; intruder capture opt-in; sensor Flip-to-Lock; orientation, background/foreground, process death, low-memory and OEM settings panels.
+4. Record device model, Android version, exact steps, and results for every test. Fix and rerun CI for every defect.
+5. Only after all device tests pass, verify a signed release build and signing certificate. Do not merge, tag, publish, or create a final release without the user's explicit approval.
 
-```bash
-cd /data/user/0/ai.antigem/files/home/projects/glassvault-launcher
-export JAVA_HOME=/data/data/com.termux/files/usr/lib/jvm/java-21-openjdk
-export ANDROID_HOME=/data/user/0/ai.antigem/files/home/.android-sdk
-export PATH=$JAVA_HOME/bin:$PATH
-
-# 1) Sanity: tests (re-run after any code change)
-./gradlew :app:testDebugUnitTest --no-daemon --max-workers=1 -Pandroid.aapt2FromMavenOverride=/data/user/0/ai.antigem/files/usr/bin/aapt2 --console=plain
-
-# 2) Build debug APK
-./gradlew :app:assembleDebug --no-daemon --max-workers=1 -Pandroid.aapt2FromMavenOverride=/data/user/0/ai.antigem/files/usr/bin/aapt2 --console=plain
-
-# 3) Build release APK (constrained to reduce R8 memory pressure)
-./gradlew --stop
-./gradlew :app:assembleRelease --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx1792m -XX:MaxMetaspaceSize=640m" -Pandroid.aapt2FromMavenOverride=/data/user/0/ai.antigem/files/usr/bin/aapt2 --console=plain
-
-# 4) Collect APKs + checksums
-mkdir -p release-apks
-cp -f app/build/outputs/apk/debug/app-debug.apk release-apks/
-cp -f app/build/outputs/apk/release/app-release.apk release-apks/
-cd release-apks && sha256sum app-debug.apk app-release.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
-```
-
-If R8 still stalls on this same phone:
-- Stop Gradle daemons (`./gradlew --stop`), close other heavy apps, ensure free RAM/swap, retry step 3.
-- If still constrained, build the **release** APK on a machine with >=8GB RAM using the same repo + the same keystore env vars (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Do **not** disable `minify`/`shrinkResources` unless the user explicitly accepts that tradeoff.
-- Do **not** publish/tag to Play/GitHub release without explicit user approval.
-
----
-
+**Current blocker:** physical-device QA cannot be performed by GitHub Actions or the HTML preview. A user must install the debug artifact on the target phone(s) and return the observed results.
 ## 4) Key file map
 
 - `app/src/main/java/com/getmoddevice/glassvaultlauncher/` — app entry, domain, data, system, UI, vault.
