@@ -78,6 +78,12 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: LauncherViewModel by viewModels()
     private val pendingTabState = mutableStateOf<LauncherTab?>(null)
 
+    override fun onStop() {
+        // Do not leave decrypted Vault access unlocked when the launcher goes to the background.
+        viewModel.lockVaultNow()
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
