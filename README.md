@@ -21,7 +21,7 @@ A 100% offline, privacy-first, procedural 3D Glass Android Home Launcher built w
    - PIN, 3x3 Pattern, `BiometricPrompt` (automatically hidden if unsupported), and 5-attempt cooldown shared by PIN, Pattern, and Recovery Key failures.
    - Encrypted Media Vault (`filesDir/vault_media/`, AES-256-GCM), EXIF stripping, in-memory decryption (no plaintext temporary files), and portable `.vault` export/import.
    - Local 24-character Recovery Key + optional local Email/Phone hint and a passphrase-encrypted media archive (no paid SMS/SMTP).
-   - Hardening: `FLAG_SECURE`, Recent-apps privacy blur, Flip-to-Lock, opt-in Intruder Selfie, and an honest UI disclosure regarding non-root Android app-hiding limitations.
+   - Hardening: `FLAG_SECURE`, Recent-apps privacy blur, auto-lock on Home/Recents, Flip-to-Lock, opt-in Intruder Selfie, and an honest UI disclosure regarding non-root Android app-hiding limitations.
 5. **Localization & Themes**
    - Full in-app `বাংলা` & `English` switching (`res/values/strings.xml` & `res/values-bn/strings.xml`).
    - `Dark Glass`, `Light`, and `System` theme modes.
