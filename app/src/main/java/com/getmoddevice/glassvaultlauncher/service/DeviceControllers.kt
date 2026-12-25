@@ -52,6 +52,7 @@ data class LoadedAppRecord(
 
 object InstalledAppsLoader {
     suspend fun loadLaunchableApps(context: Context): List<LoadedAppRecord> = withContext(Dispatchers.IO) {
+        runCatching {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
@@ -83,6 +84,7 @@ object InstalledAppsLoader {
             .distinctBy { it.info.packageName }
             .sortedBy { it.info.label.lowercase() }
             .toList()
+        }.getOrDefault(emptyList())
     }
 
     fun launchApp(context: Context, packageName: String): Boolean {
