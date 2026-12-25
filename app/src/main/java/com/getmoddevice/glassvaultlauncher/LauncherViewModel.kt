@@ -406,8 +406,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         mediaRepo.decryptPreviewBitmap(itemId)
 
     fun deleteMediaItem(itemId: String) = viewModelScope.launch {
-        mediaRepo.deleteItem(itemId)
-        refreshVaultInventory()
+        try {
+            mediaRepo.deleteItem(itemId)
+            refreshVaultInventory()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            _statusBanner.value = error.localizedMessage ?: "Unable to delete vault item"
+        }
     }
 
     fun exportVaultArchive(destUri: Uri, passphrase: String) = viewModelScope.launch {
