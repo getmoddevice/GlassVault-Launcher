@@ -34,11 +34,6 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
-      - name: Generate Gradle Wrapper 8.10.2
-        run: |
-          gradle wrapper --gradle-version 8.10.2
-          chmod +x gradlew
-
       - name: Cache Gradle packages
         uses: actions/cache@v4
         with:
@@ -96,11 +91,6 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
-
-      - name: Generate Gradle Wrapper 8.10.2
-        run: |
-          gradle wrapper --gradle-version 8.10.2
-          chmod +x gradlew
 
       - name: Prepare signing keystore
         env:
