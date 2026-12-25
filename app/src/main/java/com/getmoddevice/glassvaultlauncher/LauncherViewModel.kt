@@ -394,6 +394,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun lockVaultNow() {
         _isVaultUnlocked.value = false
+        _generatedRecoveryKey.value = null
     }
 
     fun saveLocalContactHint(hint: String) = viewModelScope.launch {
