@@ -47,7 +47,7 @@ class MediaVaultRepository(
         (0 until arr.length()).map { idx ->
             val obj = arr.getJSONObject(idx)
             val id = obj.getString("id")
-            require(id.matches(Regex("[0-9a-fA-F-]{36}"))) { "Invalid vault item identifier" }
+            require(id.matches(Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"))) { "Invalid vault item identifier" }
             VaultMediaItem(
                 id = id,
                 originalName = obj.getString("name"),
@@ -119,7 +119,7 @@ class MediaVaultRepository(
     /**
      * Exports all encrypted media items into a single passphrase-protected `.vault` container.
      */
-    suspend fun exportPortableVault(destUri: Uri, passphrase: String): Result<Int> = withContext(Dispatchers.IO) {
+    suspend fun exportPortableVault(destUri: Uri, passphrase: String, backupHint: String? = null): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             require(passphrase.length >= 4) { "Passphrase must be at least 4 characters" }
             val items = listMediaItems()
@@ -138,6 +138,7 @@ class MediaVaultRepository(
                 })
             }
             root.put("items", arr)
+            if (!backupHint.isNullOrBlank()) root.put("recoveryHint", backupHint.take(160))
             val packed = crypto.packPortableVaultBlob(
                 root.toString().toByteArray(StandardCharsets.UTF_8),
                 passphrase
@@ -158,25 +159,33 @@ class MediaVaultRepository(
             val arr = JSONObject(json).getJSONArray("items")
             val key = crypto.getOrCreateKeystoreSecretKey()
             val existing = listMediaItems().toMutableList()
+            val createdFiles = mutableListOf<File>()
             var importedCount = 0
 
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val newId = UUID.randomUUID().toString()
-                val raw = java.util.Base64.getDecoder().decode(obj.getString("dataB64"))
-                File(vaultDir, "$newId.bin").writeBytes(crypto.encryptWithKey(raw, key))
-                existing += VaultMediaItem(
-                    id = newId,
-                    originalName = obj.getString("name"),
-                    mimeType = obj.getString("mime"),
-                    sizeBytes = raw.size.toLong(),
-                    addedAtEpochMs = obj.optLong("addedAt", System.currentTimeMillis()),
-                    exifStripped = obj.optBoolean("exifStripped", true)
-                )
-                importedCount++
+            try {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val newId = UUID.randomUUID().toString()
+                    val raw = java.util.Base64.getDecoder().decode(obj.getString("dataB64"))
+                    val itemFile = File(vaultDir, "$newId.bin")
+                    itemFile.writeBytes(crypto.encryptWithKey(raw, key))
+                    createdFiles += itemFile
+                    existing += VaultMediaItem(
+                        id = newId,
+                        originalName = obj.getString("name"),
+                        mimeType = obj.getString("mime"),
+                        sizeBytes = raw.size.toLong(),
+                        addedAtEpochMs = obj.optLong("addedAt", System.currentTimeMillis()),
+                        exifStripped = obj.optBoolean("exifStripped", true)
+                    )
+                    importedCount++
+                }
+                saveIndex(existing)
+                importedCount
+            } catch (error: Throwable) {
+                createdFiles.forEach { it.delete() }
+                throw error
             }
-            saveIndex(existing)
-            importedCount
         }
     }
 
@@ -185,10 +194,11 @@ class MediaVaultRepository(
         recoveryKey: String,
         contactHint: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        @Suppress("UNUSED_VARIABLE")
-        val localHint = contactHint.trim()
-        return@withContext exportPortableVault(destUri, crypto.normalizeRecoveryKey(recoveryKey))
-            .map { Unit }
+        return@withContext exportPortableVault(
+            destUri,
+            crypto.normalizeRecoveryKey(recoveryKey),
+            contactHint.trim()
+        ).map { Unit }
     }
 
     fun listIntruderLogs(): List<IntruderLogEntry> {
