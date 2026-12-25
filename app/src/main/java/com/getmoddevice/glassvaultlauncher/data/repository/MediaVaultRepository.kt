@@ -38,7 +38,7 @@ class MediaVaultRepository(
     }
 
     suspend fun listMediaItems(): List<VaultMediaItem> = withContext(Dispatchers.IO) {
-        if (!indexFile.exists()) return@withContext emptyList()
+        if (!indexFile.exists() && !File(indexFile.path + ".bak").exists()) return@withContext emptyList()
         val key = crypto.getOrCreateKeystoreSecretKey()
         val json = atomicIndex.openRead().use { input ->
             String(crypto.decryptWithKey(input.readBytes(), key), StandardCharsets.UTF_8)
