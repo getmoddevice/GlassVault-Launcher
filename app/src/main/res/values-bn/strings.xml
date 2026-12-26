@@ -165,6 +165,7 @@
     <!-- Batch 2-4 Localized Messages & Actions -->
     <string name="action_cancel">বাতিল</string>
     <string name="action_close">বন্ধ</string>
+    <string name="action_delete">মুছুন</string>
     <string name="action_back">পিছনে</string>
     <string name="action_continue">চালিয়ে যান</string>
     <string name="action_app_info">অ্যাপ তথ্য</string>

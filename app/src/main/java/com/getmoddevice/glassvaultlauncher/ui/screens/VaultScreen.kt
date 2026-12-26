@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -215,11 +216,17 @@ private fun ConfiguredVaultContent(
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
         VaultHeader(onLockNow)
         Spacer(Modifier.height(8.dp))
-        TabRow(selectedTabIndex = selectedTab, containerColor = Color.Transparent) {
+        TabRow(
+            selectedTabIndex = selectedTab,
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
             tabTitles.forEachIndexed { index, label ->
                 Tab(
                     selected = selectedTab == index,
                     onClick = { selectedTab = index },
+                    selectedContentColor = accentColor,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     text = { Text(label, maxLines = 1) }
                 )
             }
@@ -352,7 +359,7 @@ private fun VaultSetupView(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stringResource(R.string.vault_choose_pin) + " / " + stringResource(R.string.vault_choose_pattern),
-                    color = Color(0xFFF8FAFC),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold
                 )
                 OutlinedTextField(
@@ -373,7 +380,10 @@ private fun VaultSetupView(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("${stringResource(R.string.vault_pattern_label)} (${pattern.length})", color = Color(0xFFE2E8F0))
+                Text(
+                    "${stringResource(R.string.vault_pattern_label)} (${pattern.length})",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 PatternGridInput(
                     accentColor = accentColor,
                     onPatternCompleted = { drawn -> pattern = drawn }
@@ -391,7 +401,7 @@ private fun VaultSetupView(
                 Text(
                     stringResource(R.string.vault_biometric_unlock),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFCBD5E1)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -436,11 +446,11 @@ private fun VaultGateView(
         if (cooldownRemainingSec > 0) {
             Text(
                 text = stringResource(R.string.vault_cooldown_msg, cooldownRemainingSec),
-                color = Color(0xFFFB7185),
+                color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.SemiBold
             )
         } else if (errorMsg != null) {
-            Text(text = errorMsg!!, color = Color(0xFFFB7185))
+            Text(text = errorMsg!!, color = MaterialTheme.colorScheme.error)
         }
 
         GlassCard(accentBorder = accentColor.copy(alpha = 0.45f), modifier = Modifier.fillMaxWidth()) {
@@ -471,7 +481,7 @@ private fun VaultGateView(
                 } else if (modePattern && vaultState.hasPattern) {
                     Text(
                         stringResource(R.string.vault_pattern_label),
-                        color = Color(0xFFF8FAFC),
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium
                     )
                     PatternGridInput(accentColor = accentColor, onPatternCompleted = { drawn ->
@@ -531,7 +541,7 @@ private fun VaultGateView(
                     Text(
                         stringResource(R.string.vault_bio_not_available),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFCBD5E1)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -545,6 +555,8 @@ private fun PatternGridInput(accentColor: Color, onPatternCompleted: (String) ->
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     var dragPos by remember { mutableStateOf<Offset?>(null) }
 
+    val inactiveDotColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    val dotCoreColor = MaterialTheme.colorScheme.onSurface
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -602,12 +614,12 @@ private fun PatternGridInput(accentColor: Color, onPatternCompleted: (String) ->
             centers.forEachIndexed { idx, pt ->
                 val active = selected.contains(idx)
                 drawCircle(
-                    color = if (active) accentColor else Color.White.copy(alpha = 0.25f),
+                    color = if (active) accentColor else inactiveDotColor,
                     radius = if (active) 22f else 14f,
                     center = pt
                 )
                 drawCircle(
-                    color = Color.White,
+                    color = dotCoreColor,
                     radius = 6f,
                     center = pt
                 )
@@ -703,17 +715,26 @@ private fun HiddenAppsTab(
 
 @Composable
 private fun NonRootVaultNotice() {
-    GlassCard(accentBorder = Color(0xFFF59E0B).copy(alpha = 0.65f)) {
+    val warningColor = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) {
+        Color(0xFFB45309)
+    } else {
+        Color(0xFFFBBF24)
+    }
+    GlassCard(accentBorder = warningColor.copy(alpha = 0.65f)) {
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Rounded.Warning, contentDescription = null, tint = Color(0xFFF59E0B))
+            Icon(Icons.Rounded.Warning, contentDescription = null, tint = warningColor)
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(
                     stringResource(R.string.non_root_honest_note_title),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFF59E0B)
+                    color = warningColor
                 )
-                Text(stringResource(R.string.non_root_honest_note_body), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.non_root_honest_note_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }
@@ -887,7 +908,11 @@ private fun MediaVaultTab(
                         Text(stringResource(R.string.action_decrypt))
                     }
                     IconButton(onClick = { onDeleteItem(item.id) }) {
-                        Icon(Icons.Rounded.Delete, contentDescription = null, tint = Color(0xFFFB7185))
+                        Icon(
+                            Icons.Rounded.Delete,
+                            contentDescription = stringResource(R.string.action_delete),
+                            tint = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }

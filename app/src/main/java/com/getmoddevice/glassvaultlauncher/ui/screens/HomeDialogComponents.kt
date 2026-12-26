@@ -215,7 +215,7 @@ private fun AppOverrideDialogContent(
             modifier = Modifier.fillMaxWidth()
         )
         DisguisePicker(disguise, onDisguiseChange)
-        Text("Hue: ${customHue.toInt()}°", color = Color(0xFFE2E8F0))
+        Text("Hue: ${customHue.toInt()}°", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(value = customHue, onValueChange = onHueChange, valueRange = 0f..360f)
         OutlinedButton(onClick = onHideInVault, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.hide_in_vault))
@@ -390,7 +390,7 @@ internal fun FolderContentsDialog(
             Row {
                 TextButton(
                     onClick = onDelete
-                ) { Text(stringResource(R.string.folder_delete), color = Color(0xFFFB7185)) }
+                ) { Text(stringResource(R.string.folder_delete), color = MaterialTheme.colorScheme.error) }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
             }
         }

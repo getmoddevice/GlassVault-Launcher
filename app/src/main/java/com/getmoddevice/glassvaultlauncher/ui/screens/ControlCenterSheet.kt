@@ -101,7 +101,7 @@ fun ControlCenterScreen(
                                     .background(Color(hex))
                                     .border(
                                         width = if (preferences.customAccentHex == hex) 3.dp else 1.dp,
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         shape = CircleShape
                                     )
                                     .clickable { onSelectCustomAccent(hex) }
@@ -224,11 +224,12 @@ private fun ControlTilesGrid(
                         color = if (tile.active) {
                             accentColor.copy(alpha = 0.28f)
                         } else {
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.80f)
                         },
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         border = BorderStroke(
                             1.dp,
-                            if (tile.active) accentColor else Color.White.copy(alpha = 0.2f)
+                            if (tile.active) accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -239,14 +240,14 @@ private fun ControlTilesGrid(
                             Icon(
                                 painter = painterResource(tile.iconResId),
                                 contentDescription = tile.label,
-                                tint = if (tile.active) accentColor else Color(0xFFF8FAFC)
+                                tint = if (tile.active) accentColor else MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = tile.label,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (tile.active) FontWeight.Bold else FontWeight.Medium,
-                                color = Color(0xFFF8FAFC),
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -273,7 +274,7 @@ private fun SlidersSection(
                 Text(
                     text = "${stringResource(R.string.slider_brightness)} (${(tilesState.brightness * 100).toInt()}%)",
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFFF8FAFC)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             Slider(
@@ -283,7 +284,7 @@ private fun SlidersSection(
                 colors = SliderDefaults.colors(
                     thumbColor = accentColor,
                     activeTrackColor = accentColor,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                    inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f)
                 )
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -292,7 +293,7 @@ private fun SlidersSection(
                 Text(
                     text = "${stringResource(R.string.slider_volume)} (${(tilesState.volume * 100).toInt()}%)",
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFFF8FAFC)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             Slider(
@@ -302,7 +303,7 @@ private fun SlidersSection(
                 colors = SliderDefaults.colors(
                     thumbColor = accentColor,
                     activeTrackColor = accentColor,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                    inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f)
                 )
             )
         }

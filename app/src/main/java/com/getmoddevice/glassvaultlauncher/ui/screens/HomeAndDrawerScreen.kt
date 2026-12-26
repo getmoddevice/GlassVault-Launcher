@@ -69,9 +69,8 @@ fun HomeAndDrawerScreen(
     var openFolder by remember { mutableStateOf<AppFolder?>(null) }
     var showCreateFolder by remember { mutableStateOf(false) }
 
-    val launchRecord: (LoadedAppRecord) -> Unit = { rec ->
-        onRecordAppLaunch(rec.info.packageName)
-        InstalledAppsLoader.launchApp(context, rec.info.packageName, rec.userHandle, rec.info.className)
+    val launchRecord: (LoadedAppRecord) -> Unit = { record ->
+        launchAppRecord(context, record, onRecordAppLaunch)
     }
 
     val unhiddenApps = remember(apps, preferences.hiddenPackages) {
@@ -159,6 +158,15 @@ private fun matchesAppQuery(record: LoadedAppRecord, preferences: LauncherPrefer
     val override = preferences.appOverrides[record.info.packageName]
     val effectiveLabel = effectiveAppLabel(record.info.label, override)
     return fuzzyMatches(effectiveLabel, query) || fuzzyMatches(record.info.packageName, query)
+}
+
+private fun launchAppRecord(
+    context: android.content.Context,
+    record: LoadedAppRecord,
+    onRecordAppLaunch: (String) -> Unit
+) {
+    onRecordAppLaunch(record.info.packageName)
+    InstalledAppsLoader.launchApp(context, record.info.packageName, record.userHandle, record.info.className)
 }
 
 @Composable

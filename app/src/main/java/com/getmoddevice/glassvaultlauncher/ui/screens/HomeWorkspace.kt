@@ -163,16 +163,19 @@ private fun HomeFolderStrip(folders: List<AppFolder>, accentColor: Color, onOpen
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         folders.forEach { folder ->
-            Surface(onClick = {
-                onOpenFolder(folder)
-            }, shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = 0.14f)) {
+            Surface(
+                onClick = { onOpenFolder(folder) },
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         folder.name,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -241,12 +244,18 @@ private fun HomeWidgetWorkspace(
         }
     ) {
         if (widgets.isEmpty()) {
-            Text(
-                text = stringResource(R.string.settings_access_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.72f),
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f),
                 modifier = Modifier.align(Alignment.TopStart).padding(top = 18.dp, end = 44.dp)
-            )
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_access_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
         }
         widgets.forEachIndexed { index, widget ->
             HomeWidgetCard(
@@ -406,11 +415,15 @@ private fun HomeWidgetCard(
                 )
             } else {
                 Column(Modifier.padding(12.dp)) {
-                    Text(widget.label, color = Color(0xFFF8FAFC), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        widget.label,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         stringResource(R.string.no_widgets),
-                        color = Color(0xFFCBD5E1),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -441,7 +454,7 @@ private fun BoxScope.WidgetResizeHandle(accentColor: Color, onDrag: (Float, Floa
                 }
             },
         contentAlignment = Alignment.Center
-    ) { Text("↕", color = Color.White, style = MaterialTheme.typography.labelSmall) }
+    ) { Text("↕", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall) }
 }
 
 @Composable
@@ -463,11 +476,20 @@ private fun BoxScope.WidgetControls(
 }
 
 @Composable
-private fun WidgetControlButton(label: String, onClick: () -> Unit, color: Color = Color.White.copy(alpha = 0.14f)) {
-    Surface(onClick = onClick, color = color, shape = CircleShape) {
+private fun WidgetControlButton(
+    label: String,
+    onClick: () -> Unit,
+    color: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f)
+) {
+    Surface(
+        onClick = onClick,
+        color = color,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = CircleShape
+    ) {
         Text(
             label,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
         )
@@ -482,10 +504,15 @@ private fun WorkspaceActions(
     modifier: Modifier = Modifier
 ) {
     Row(modifier = modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(onClick = onCreateFolder, shape = RoundedCornerShape(14.dp), color = Color.White.copy(alpha = 0.14f)) {
+        Surface(
+            onClick = onCreateFolder,
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
             Text(
                 stringResource(R.string.folder_create),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             )
@@ -493,14 +520,15 @@ private fun WorkspaceActions(
         Surface(
             onClick = onAddWidget,
             shape = RoundedCornerShape(14.dp),
-            color = accentColor.copy(alpha = 0.22f)
+            color = accentColor.copy(alpha = 0.25f),
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Add, null, tint = accentColor, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(R.string.add_widget),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.labelMedium
                 )
             }
@@ -584,7 +612,7 @@ private fun DockSlotItem(
         Spacer(Modifier.height(4.dp))
         Text(
             label,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -620,7 +648,7 @@ private fun DockSlotIcon(
                 .background(accentColor.copy(alpha = 0.20f))
                 .border(1.dp, accentColor.copy(alpha = 0.4f), RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
-        ) { Text(label.take(1), color = Color.White, fontWeight = FontWeight.Bold) }
+        ) { Text(label.take(1), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -652,11 +680,15 @@ private fun DrawerDockItem(onOpenDrawer: () -> Unit, onOpenVault: () -> Unit) {
     ) {
         Box(
             modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.12f))
-                .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp)),
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                    RoundedCornerShape(16.dp)
+                ),
             contentAlignment = Alignment.Center
-        ) { Text("▦", color = Color.White, fontWeight = FontWeight.Bold) }
+        ) { Text("▦", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.height(4.dp))
-        Text(drawerLabel, color = Color.White, style = MaterialTheme.typography.labelSmall)
+        Text(drawerLabel, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
     }
 }

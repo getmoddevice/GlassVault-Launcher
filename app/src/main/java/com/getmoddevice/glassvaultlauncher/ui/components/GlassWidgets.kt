@@ -466,12 +466,13 @@ private fun AnalogClock(time: String, date: String, nowMs: Long, accentColor: Co
 
 @Composable
 private fun AnalogClockFace(hours: Int, minutes: Int, seconds: Int, accentColor: Color) {
+    val hourHandColor = MaterialTheme.colorScheme.onSurface
     Canvas(modifier = Modifier.size(74.dp)) {
         val radius = size.minDimension / 2f
         val centerPoint = center
         drawCircle(color = accentColor.copy(alpha = 0.18f), radius = radius)
         drawCircle(color = accentColor, radius = radius, style = Stroke(3f))
-        drawClockHand(centerPoint, radius * 0.5f, ((hours + minutes / 60f) * 30f - 90f), Color.White, 5f)
+        drawClockHand(centerPoint, radius * 0.5f, ((hours + minutes / 60f) * 30f - 90f), hourHandColor, 5f)
         drawClockHand(centerPoint, radius * 0.75f, minutes * 6f - 90f, accentColor, 3.5f)
         drawClockHand(centerPoint, radius * 0.85f, seconds * 6f - 90f, Color(0xFFFB7185), 2f)
     }

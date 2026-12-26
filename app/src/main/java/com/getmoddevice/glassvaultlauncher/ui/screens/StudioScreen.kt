@@ -255,7 +255,7 @@ private fun ControlCenterSettingsCard(
             Text(
                 stringResource(R.string.cc_layout_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFFE2E8F0)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -437,7 +437,11 @@ private fun WallpaperConfigCard(
                             )
                             .border(
                                 width = if (selectedMesh == preset) 3.dp else 1.dp,
-                                color = if (selectedMesh == preset) accentColor else Color.White.copy(alpha = 0.35f),
+                                color = if (selectedMesh == preset) {
+                                    accentColor
+                                } else {
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                },
                                 shape = CircleShape
                             )
                             .clickable { onSelectMesh(preset) }

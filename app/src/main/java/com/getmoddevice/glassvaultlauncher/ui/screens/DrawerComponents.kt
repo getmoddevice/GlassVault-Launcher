@@ -150,17 +150,27 @@ private fun DrawerSearchBar(query: String, onQueryChange: (String) -> Unit, onCl
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
-            placeholder = { Text(stringResource(R.string.search_apps_hint), color = Color(0xFFCBD5E1)) },
+            placeholder = {
+                Text(
+                    stringResource(R.string.search_apps_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
             singleLine = true,
             shape = RoundedCornerShape(24.dp),
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(8.dp))
-        Surface(onClick = onClose, shape = CircleShape, color = Color.White.copy(alpha = 0.12f)) {
+        Surface(
+            onClick = onClose,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
             Icon(
                 Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.action_close),
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(10.dp)
             )
         }
@@ -212,7 +222,7 @@ private fun DrawerFilterActions(
 private fun EmptyDrawerState() {
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.no_apps_found), color = Color(0xFFF8FAFC))
+            Text(stringResource(R.string.no_apps_found), color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -249,7 +259,13 @@ private fun HorizontalDrawerPages(
             Box(
                 modifier = Modifier.padding(4.dp).size(if (pagerState.currentPage == page) 8.dp else 6.dp)
                     .clip(CircleShape)
-                    .background(if (pagerState.currentPage == page) accentColor else Color.White.copy(alpha = 0.35f))
+                    .background(
+                        if (pagerState.currentPage == page) {
+                            accentColor
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        }
+                    )
             )
         }
     }
@@ -392,7 +408,7 @@ internal fun AppGridItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            color = Color(0xFFF8FAFC)
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
