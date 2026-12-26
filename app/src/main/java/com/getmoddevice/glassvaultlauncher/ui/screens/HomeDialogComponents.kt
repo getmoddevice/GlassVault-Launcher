@@ -270,7 +270,10 @@ private fun DockSlotInlinePicker(packageName: String, dockSlots: List<DockSlot>,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.horizontalScroll(rememberScrollState())
+    ) {
         dockSlots.forEachIndexed { idx, slot ->
             FilterChip(
                 selected = slot.packageName == packageName,

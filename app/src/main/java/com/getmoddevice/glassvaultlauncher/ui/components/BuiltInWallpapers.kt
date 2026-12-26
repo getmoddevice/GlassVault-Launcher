@@ -14,7 +14,7 @@ data class BuiltInWallpaper(
     val drawableResId: Int
 ) {
     val uriString: String
-        get() = "$BUILTIN_SCHEME$id"
+        get() = "${BuiltInWallpapers.BUILTIN_SCHEME}$id"
 }
 
 enum class WallpaperApplyTarget {
