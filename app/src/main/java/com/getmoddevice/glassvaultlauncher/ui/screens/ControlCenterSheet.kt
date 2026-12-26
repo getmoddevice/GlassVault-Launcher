@@ -20,18 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BatterySaver
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.Brightness6
-import androidx.compose.material.icons.rounded.SignalCellularAlt
-import androidx.compose.material.icons.rounded.DoNotDisturbOn
-import androidx.compose.material.icons.rounded.FlashlightOn
-import androidx.compose.material.icons.rounded.ScreenRotation
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.FilterChip
+import com.getmoddevice.glassvaultlauncher.ui.components.GlassIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -143,14 +133,14 @@ fun ControlCenterScreen(
         }
 
         val tiles = listOf(
-            TileDef("wifi", stringResource(R.string.tile_wifi), Icons.Rounded.Wifi, tilesState.wifiEnabled),
-            TileDef("bluetooth", stringResource(R.string.tile_bluetooth), Icons.Rounded.Bluetooth, tilesState.bluetoothEnabled),
-            TileDef("data", stringResource(R.string.tile_mobile_data), Icons.Rounded.SignalCellularAlt, tilesState.mobileDataEnabled),
-            TileDef("flashlight", stringResource(R.string.tile_flashlight), Icons.Rounded.FlashlightOn, tilesState.flashlightEnabled),
-            TileDef("dnd", stringResource(R.string.tile_dnd), Icons.Rounded.DoNotDisturbOn, tilesState.dndEnabled),
-            TileDef("rotation", stringResource(R.string.tile_rotation), Icons.Rounded.ScreenRotation, tilesState.autoRotateEnabled),
-            TileDef("battery", stringResource(R.string.tile_battery), Icons.Rounded.BatterySaver, tilesState.batterySaverEnabled),
-            TileDef("hotspot", stringResource(R.string.tile_hotspot), Icons.Rounded.WifiTethering, tilesState.hotspotEnabled)
+            TileDef("wifi", stringResource(R.string.tile_wifi), GlassIcons.Wifi, tilesState.wifiEnabled),
+            TileDef("bluetooth", stringResource(R.string.tile_bluetooth), GlassIcons.Bluetooth, tilesState.bluetoothEnabled),
+            TileDef("data", stringResource(R.string.tile_mobile_data), GlassIcons.SignalCellular, tilesState.mobileDataEnabled),
+            TileDef("flashlight", stringResource(R.string.tile_flashlight), GlassIcons.Flashlight, tilesState.flashlightEnabled),
+            TileDef("dnd", stringResource(R.string.tile_dnd), GlassIcons.DoNotDisturb, tilesState.dndEnabled),
+            TileDef("rotation", stringResource(R.string.tile_rotation), GlassIcons.ScreenRotation, tilesState.autoRotateEnabled),
+            TileDef("battery", stringResource(R.string.tile_battery), GlassIcons.BatterySaver, tilesState.batterySaverEnabled),
+            TileDef("hotspot", stringResource(R.string.tile_hotspot), GlassIcons.Hotspot, tilesState.hotspotEnabled)
         )
 
         when (preferences.controlCenterLayout) {
@@ -239,7 +229,7 @@ private fun SlidersSection(
     GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Brightness6, contentDescription = null, tint = accentColor)
+                Icon(GlassIcons.Brightness, contentDescription = null, tint = accentColor)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "${stringResource(R.string.slider_brightness)} (${(tilesState.brightness * 100).toInt()}%)",
@@ -254,7 +244,7 @@ private fun SlidersSection(
                 colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor, inactiveTrackColor = Color.White.copy(alpha = 0.25f))
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = accentColor)
+                Icon(GlassIcons.VolumeUp, contentDescription = null, tint = accentColor)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "${stringResource(R.string.slider_volume)} (${(tilesState.volume * 100).toInt()}%)",

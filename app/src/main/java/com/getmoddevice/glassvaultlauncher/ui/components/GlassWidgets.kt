@@ -30,9 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -100,6 +97,7 @@ fun GlassAppIcon(
     sensorPitch: Float,
     sensorRoll: Float,
     size: Dp = 60.dp,
+    unreadCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     var touchPitch by remember { mutableFloatStateOf(0f) }
@@ -137,7 +135,9 @@ fun GlassAppIcon(
                 }
             )
         }
-    } else Modifier
+    } else {
+        Modifier
+    }
 
     Box(
         modifier = modifier
@@ -152,14 +152,12 @@ fun GlassAppIcon(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val radius = CornerRadius(this.size.width * 0.28f, this.size.height * 0.28f)
-            // Soft outer drop shadow
             drawRoundRect(
                 color = Color(palette.shadowArgb),
                 topLeft = Offset(2f, 6f),
                 size = Size(this.size.width - 4f, this.size.height - 4f),
                 cornerRadius = radius
             )
-            // 3D Glass body gradient
             drawRoundRect(
                 brush = Brush.linearGradient(
                     colors = listOf(Color(palette.baseTopArgb), Color(palette.baseBottomArgb)),
@@ -168,7 +166,6 @@ fun GlassAppIcon(
                 ),
                 cornerRadius = radius
             )
-            // Shifting specular highlight sheen
             val sheenX = this.size.width * (0.28f + effectiveRoll * 0.015f)
             val sheenY = this.size.height * (0.22f - effectivePitch * 0.015f)
             drawRoundRect(
@@ -179,7 +176,6 @@ fun GlassAppIcon(
                 ),
                 cornerRadius = radius
             )
-            // Specular rim & inner bevel
             drawRoundRect(
                 color = Color(palette.rimGlowArgb),
                 style = Stroke(width = if (activeStyle == IconPackStyle.NEON_RIM) 4f else 2.4f),
@@ -197,9 +193,9 @@ fun GlassAppIcon(
         val disguise = override?.disguisePreset ?: DisguisePreset.NONE
         if (disguise != DisguisePreset.NONE) {
             val glyph = when (disguise) {
-                DisguisePreset.NOTES -> Icons.Rounded.EditNote
-                DisguisePreset.CALCULATOR -> Icons.Rounded.Calculate
-                DisguisePreset.CLOCK -> Icons.Rounded.AccessTime
+                DisguisePreset.NOTES -> GlassIcons.EditNote
+                DisguisePreset.CALCULATOR -> GlassIcons.Calculate
+                DisguisePreset.CLOCK -> GlassIcons.AccessTime
                 DisguisePreset.NONE -> Icons.Rounded.Lock
             }
             Icon(
@@ -225,6 +221,25 @@ fun GlassAppIcon(
                 fontSize = 18.sp
             )
         }
+
+        if (unreadCount > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .background(Color(0xFFEF4444))
+                    .border(1.dp, Color.White, CircleShape)
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (unreadCount > 99) "99+" else unreadCount.toString(),
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }
 
@@ -245,9 +260,12 @@ fun WallpaperBackground(
         } else {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(wallpaperUri))?.use { stream ->
-                        BitmapFactory.decodeStream(stream)
-                    }
+                    com.getmoddevice.glassvaultlauncher.service.SystemControlManager.decodeSampledBitmap(
+                        context = context,
+                        uri = Uri.parse(wallpaperUri),
+                        maxWidth = 1080,
+                        maxHeight = 2160
+                    )
                 }.getOrNull()
             }
         }

@@ -1,19 +1,27 @@
 package com.getmoddevice.glassvaultlauncher
 
 import android.app.Application
+import android.content.Context
+import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.getmoddevice.glassvaultlauncher.data.icons.AppFilterParser
+import com.getmoddevice.glassvaultlauncher.data.repository.VaultPersistedMeta
 import com.getmoddevice.glassvaultlauncher.domain.model.AppFilterConfig
+import com.getmoddevice.glassvaultlauncher.domain.model.AppFolder
 import com.getmoddevice.glassvaultlauncher.domain.model.AppLanguage
 import com.getmoddevice.glassvaultlauncher.domain.model.AppOverride
 import com.getmoddevice.glassvaultlauncher.domain.model.ClockStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterLayout
 import com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme
 import com.getmoddevice.glassvaultlauncher.domain.model.ControlTilesState
+import com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode
 import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.IntruderLogEntry
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
@@ -23,12 +31,14 @@ import com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode
 import com.getmoddevice.glassvaultlauncher.domain.model.VaultMediaItem
 import com.getmoddevice.glassvaultlauncher.domain.model.VaultSecurityState
 import com.getmoddevice.glassvaultlauncher.service.BiometricAuthHelper
+import com.getmoddevice.glassvaultlauncher.service.GlassNotificationListener
 import com.getmoddevice.glassvaultlauncher.service.InstalledAppsLoader
 import com.getmoddevice.glassvaultlauncher.service.IntruderSelfieCapture
 import com.getmoddevice.glassvaultlauncher.service.LoadedAppRecord
 import com.getmoddevice.glassvaultlauncher.service.SystemControlManager
 import java.nio.charset.StandardCharsets
-import com.getmoddevice.glassvaultlauncher.data.repository.VaultPersistedMeta
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,14 +53,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val app = application as GlassVaultApp
     private val prefsRepo = app.preferencesRepository
     private val mediaRepo = app.mediaVaultRepository
+    private val localDb = app.localDatabase
     private val crypto = app.cryptoEngine
     private val controlMgr = SystemControlManager(application)
+    private val launcherApps = application.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+
+    private val packageCallback = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(packageName: String?, user: UserHandle?) = refreshInstalledApps()
+        override fun onPackageAdded(packageName: String?, user: UserHandle?) = refreshInstalledApps()
+        override fun onPackageChanged(packageName: String?, user: UserHandle?) = refreshInstalledApps()
+        override fun onPackagesAvailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) =
+            refreshInstalledApps()
+        override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) =
+            refreshInstalledApps()
+    }
 
     val preferences: StateFlow<LauncherPreferences> = prefsRepo.preferencesFlow.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         LauncherPreferences()
     )
+
+    val unreadBadges: StateFlow<Map<String, Int>> = GlassNotificationListener.badgeCounts
 
     private val _apps = MutableStateFlow<List<LoadedAppRecord>>(emptyList())
     val apps: StateFlow<List<LoadedAppRecord>> = _apps.asStateFlow()
@@ -62,6 +86,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val tilesState: StateFlow<ControlTilesState> = _tilesState.asStateFlow()
 
     private val _isVaultUnlocked = MutableStateFlow(false)
+    private val _isDecoyMode = MutableStateFlow(false)
     private val _vaultMedia = MutableStateFlow<List<VaultMediaItem>>(emptyList())
     val vaultMedia: StateFlow<List<VaultMediaItem>> = _vaultMedia.asStateFlow()
 
@@ -91,16 +116,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val vaultState: StateFlow<VaultSecurityState> = combine(
         prefsRepo.vaultMetaFlow,
-        _isVaultUnlocked
-    ) { meta, unlocked ->
+        _isVaultUnlocked,
+        _isDecoyMode
+    ) { meta, unlocked, decoy ->
         VaultSecurityState(
             isConfigured = !meta.pinHash.isNullOrBlank() || !meta.patternHash.isNullOrBlank(),
             isUnlocked = unlocked,
+            isDecoyMode = decoy,
             failedAttempts = meta.failedAttempts,
             cooldownUntilEpochMs = meta.cooldownUntilEpochMs,
             biometricAvailable = BiometricAuthHelper.isBiometricSupported(application),
             hasPin = !meta.pinHash.isNullOrBlank(),
             hasPattern = !meta.patternHash.isNullOrBlank(),
+            hasDecoyPin = !meta.decoyPinHash.isNullOrBlank(),
             recoveryKeyLast4 = meta.recoveryLast4,
             localContactHint = meta.localContactHint,
             flagSecureEnabled = meta.flagSecureEnabled,
@@ -115,11 +143,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     )
 
     init {
+        runCatching { launcherApps?.registerCallback(packageCallback, Handler(Looper.getMainLooper())) }
         refreshInstalledApps()
         loadDefaultAppFilter()
         observeCustomAppFilter()
         observeCooldownTicker()
         refreshVaultInventory()
+    }
+
+    override fun onCleared() {
+        runCatching { launcherApps?.unregisterCallback(packageCallback) }
+        super.onCleared()
     }
 
     fun refreshInstalledApps() {
@@ -128,8 +162,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun refreshTileState() {
+        val currentFlash = _tilesState.value.flashlightEnabled
+        _tilesState.value = controlMgr.readCurrentTileState().copy(flashlightEnabled = currentFlash)
+    }
+
+    fun refreshUnreadBadges() {
+        // Triggered on resume; GlassNotificationListener pushes live counts automatically when permitted.
+    }
+
     private fun loadDefaultAppFilter() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             runCatching {
                 val parser = getApplication<Application>().resources.getXml(R.xml.appfilter)
                 AppFilterParser.parse(parser)
@@ -143,7 +186,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             prefsRepo.customAppFilterXmlFlow.collect { customXml ->
                 if (!customXml.isNullOrBlank()) {
-                    _appFilterConfig.value = AppFilterParser.parse(customXml)
+                    runCatching { AppFilterParser.parse(customXml) }
+                        .onSuccess { _appFilterConfig.value = it }
                 }
             }
         }
@@ -161,9 +205,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun refreshVaultInventory() {
+        val decoy = _isDecoyMode.value
         viewModelScope.launch {
-            _vaultMedia.value = mediaRepo.listMediaItems()
-            _intruderLogs.value = mediaRepo.listIntruderLogs()
+            runCatching { mediaRepo.listMediaItems(decoy = decoy) }
+                .onSuccess { _vaultMedia.value = it }
+                .onFailure { _statusBanner.value = str(R.string.msg_vault_import_failed) }
+            _intruderLogs.value = if (decoy) emptyList() else mediaRepo.listIntruderLogs()
         }
     }
 
@@ -182,8 +229,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _statusBanner.value = null
     }
 
-    fun postStatusBanner(msg: String) {
-        _statusBanner.value = msg
+    fun postWidgetError() {
+        _statusBanner.value = str(R.string.msg_widget_error)
     }
 
     fun setIconPack(style: IconPackStyle) = viewModelScope.launch { prefsRepo.setIconPackStyle(style) }
@@ -202,8 +249,70 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setReducedMotion(enabled: Boolean) = viewModelScope.launch { prefsRepo.setReducedMotion(enabled) }
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { prefsRepo.setThemeMode(mode) }
     fun setLanguage(language: AppLanguage) = viewModelScope.launch { prefsRepo.setLanguage(language) }
-    fun setDrawerLayoutMode(mode: com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode) = viewModelScope.launch { prefsRepo.setDrawerLayoutMode(mode) }
+    fun setDrawerLayoutMode(mode: DrawerLayoutMode) = viewModelScope.launch { prefsRepo.setDrawerLayoutMode(mode) }
+    fun setDoubleTapLockEnabled(enabled: Boolean) = viewModelScope.launch { prefsRepo.setDoubleTapLockEnabled(enabled) }
+    fun completeOnboarding() = viewModelScope.launch { prefsRepo.setOnboardingCompleted(true) }
     fun setHomeWidgets(widgets: List<String>) = viewModelScope.launch { prefsRepo.setHomeWidgets(widgets) }
+
+    fun applySystemWallpaper(uriString: String?, lockScreen: Boolean) = viewModelScope.launch {
+        if (uriString.isNullOrBlank()) {
+            _statusBanner.value = str(R.string.msg_wallpaper_failed)
+            return@launch
+        }
+        controlMgr.applySystemWallpaper(uriString, lockScreen)
+            .onSuccess { _statusBanner.value = str(R.string.msg_wallpaper_applied) }
+            .onFailure { _statusBanner.value = str(R.string.msg_wallpaper_failed) }
+    }
+
+    fun recordAppLaunch(packageName: String) = viewModelScope.launch(Dispatchers.IO) {
+        localDb.recordLaunch(packageName)
+        val recent = localDb.loadRecentPackages(12)
+        prefsRepo.setRecentPackages(recent)
+    }
+
+    fun createFolder(name: String, initialPackage: String? = null) = viewModelScope.launch {
+        val clean = name.trim()
+        if (clean.isEmpty()) return@launch
+        val next = preferences.value.folders + AppFolder(
+            id = UUID.randomUUID().toString(),
+            name = clean,
+            packageNames = listOfNotNull(initialPackage)
+        )
+        prefsRepo.setFolders(next)
+        localDb.syncFolders(next)
+    }
+
+    fun renameFolder(folderId: String, newName: String) = viewModelScope.launch {
+        val clean = newName.trim()
+        if (clean.isEmpty()) return@launch
+        val next = preferences.value.folders.map { if (it.id == folderId) it.copy(name = clean) else it }
+        prefsRepo.setFolders(next)
+        localDb.syncFolders(next)
+    }
+
+    fun deleteFolder(folderId: String) = viewModelScope.launch {
+        val next = preferences.value.folders.filterNot { it.id == folderId }
+        prefsRepo.setFolders(next)
+        localDb.syncFolders(next)
+    }
+
+    fun toggleAppInFolder(folderId: String, packageName: String) = viewModelScope.launch {
+        val next = preferences.value.folders.map { folder ->
+            if (folder.id != folderId) {
+                folder
+            } else {
+                val updated = if (packageName in folder.packageNames) {
+                    folder.packageNames - packageName
+                } else {
+                    folder.packageNames + packageName
+                }
+                folder.copy(packageNames = updated)
+            }
+        }
+        prefsRepo.setFolders(next)
+        localDb.syncFolders(next)
+    }
+
     fun updateDockSlot(role: String, packageName: String?) = viewModelScope.launch {
         val current = preferences.value.dockSlots.toMutableList()
         val idx = current.indexOfFirst { it.role == role }
@@ -223,20 +332,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefsRepo.clearAppOverride(packageName)
     }
 
-    fun importAppFilterXml(uri: Uri) = viewModelScope.launch {
+    fun importAppFilterXml(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
         runCatching {
-            getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
-                String(stream.readBytes(), StandardCharsets.UTF_8)
-            }.orEmpty()
-        }.onSuccess { xml ->
-            if (xml.isNotBlank()) {
-                prefsRepo.setCustomAppFilterXml(xml)
-                val parsed = AppFilterParser.parse(xml)
-                _appFilterConfig.value = parsed
-                _statusBanner.value = "appfilter.xml: ${parsed.mappings.size} items"
-            }
+            val stream = getApplication<Application>().contentResolver.openInputStream(uri)
+                ?: error("Unable to open XML file")
+            val bytes = stream.use { it.readBytes() }
+            require(bytes.size <= AppFilterParser.MAX_XML_BYTES) { "XML too large" }
+            val xml = String(bytes, StandardCharsets.UTF_8)
+            val parsed = AppFilterParser.parse(xml)
+            prefsRepo.setCustomAppFilterXml(xml)
+            parsed
+        }.onSuccess { parsed ->
+            _appFilterConfig.value = parsed
+            _statusBanner.value = str(R.string.msg_appfilter_loaded, parsed.mappings.size)
         }.onFailure {
-            _statusBanner.value = it.localizedMessage ?: "appfilter.xml error"
+            _statusBanner.value = str(R.string.msg_appfilter_error)
         }
     }
 
@@ -244,17 +354,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val current = _tilesState.value
         when (tileId) {
             "wifi" -> {
-                val opened = controlMgr.openSafeConnectivityPanel(Settings.Panel.ACTION_WIFI)
-                _tilesState.value = current.copy(wifiEnabled = !current.wifiEnabled)
-                if (opened) _statusBanner.value = getApplication<Application>().getString(com.getmoddevice.glassvaultlauncher.R.string.cc_safe_fallback_hint)
+                if (controlMgr.openSafeConnectivityPanel(Settings.Panel.ACTION_WIFI)) {
+                    _statusBanner.value = str(R.string.cc_safe_fallback_hint)
+                }
             }
             "bluetooth" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.ACTION_BLUETOOTH_SETTINGS)
-                _tilesState.value = current.copy(bluetoothEnabled = !current.bluetoothEnabled)
             }
             "data" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
-                _tilesState.value = current.copy(mobileDataEnabled = !current.mobileDataEnabled)
             }
             "flashlight" -> {
                 val target = !current.flashlightEnabled
@@ -264,37 +372,44 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
             "dnd" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                _tilesState.value = current.copy(dndEnabled = !current.dndEnabled)
             }
             "rotation" -> {
                 val target = !current.autoRotateEnabled
-                controlMgr.tryToggleAutoRotate(target)
-                _tilesState.value = current.copy(autoRotateEnabled = target)
+                val changed = controlMgr.tryToggleAutoRotate(target)
+                if (changed) {
+                    _tilesState.value = current.copy(autoRotateEnabled = target)
+                } else {
+                    refreshTileState()
+                }
             }
             "battery" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.ACTION_BATTERY_SAVER_SETTINGS)
-                _tilesState.value = current.copy(batterySaverEnabled = !current.batterySaverEnabled)
             }
             "hotspot" -> {
                 controlMgr.openSafeConnectivityPanel(Settings.ACTION_WIRELESS_SETTINGS)
-                _tilesState.value = current.copy(hotspotEnabled = !current.hotspotEnabled)
             }
         }
     }
 
     fun setBrightness(fraction: Float) {
-        _tilesState.value = _tilesState.value.copy(brightness = fraction.coerceIn(0.05f, 1f))
-        controlMgr.trySetSystemBrightness(fraction)
+        val clamped = fraction.coerceIn(0.05f, 1f)
+        if (controlMgr.trySetSystemBrightness(clamped)) {
+            _tilesState.value = _tilesState.value.copy(brightness = clamped)
+        } else {
+            refreshTileState()
+        }
     }
 
     fun setVolume(fraction: Float) {
-        _tilesState.value = _tilesState.value.copy(volume = fraction.coerceIn(0f, 1f))
-        controlMgr.setMediaVolumeFraction(fraction)
+        val clamped = fraction.coerceIn(0f, 1f)
+        _tilesState.value = _tilesState.value.copy(volume = clamped)
+        controlMgr.setMediaVolumeFraction(clamped)
     }
 
-    fun configureVaultLock(pin: String, pattern: String) = viewModelScope.launch {
+    fun configureVaultLock(pin: String, pattern: String, decoyPin: String = "") = viewModelScope.launch {
         val pinHash = if (pin.length in 4..8) crypto.hashSecret(pin) else null
         val patternHash = if (pattern.length >= 4) crypto.hashSecret(pattern) else null
+        val decoyHash = if (decoyPin.length in 4..8 && decoyPin != pin) crypto.hashSecret(decoyPin) else null
         if (pinHash == null && patternHash == null) return@launch
 
         val recoveryKey = crypto.generateRecoveryKey()
@@ -303,10 +418,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefsRepo.saveVaultCredentials(
             pinHash = pinHash,
             patternHash = patternHash,
+            decoyPinHash = decoyHash,
             recoveryHash = recoveryHash,
             recoveryLast4 = normalized.takeLast(4)
         )
         _generatedRecoveryKey.value = recoveryKey
+        _isDecoyMode.value = false
         _isVaultUnlocked.value = true
     }
 
@@ -328,45 +445,67 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         val meta = vaultMeta.value
         val storedHash = if (isPattern) meta.patternHash else meta.pinHash
-        val ok = !storedHash.isNullOrBlank() && crypto.verifySecret(secret, storedHash)
-        if (ok) {
-            prefsRepo.recordAuthResult(success = true)
-            _isVaultUnlocked.value = true
-            refreshVaultInventory()
-        } else {
-            prefsRepo.recordAuthResult(success = false)
-            val newFailCount = meta.failedAttempts + 1
-            if (meta.intruderSelfieOptIn && newFailCount >= 3) {
-                IntruderSelfieCapture.captureSilentFrontSnapshot(getApplication()) { bytes ->
-                    mediaRepo.recordIntruderEvent(newFailCount, bytes)
-                    refreshVaultInventory()
-                }
+        val matchesReal = !storedHash.isNullOrBlank() && crypto.verifySecret(secret, storedHash)
+        val matchesDecoy = !isPattern && !meta.decoyPinHash.isNullOrBlank() &&
+            crypto.verifySecret(secret, meta.decoyPinHash)
+
+        when {
+            matchesReal -> {
+                prefsRepo.recordAuthResult(success = true)
+                _isDecoyMode.value = false
+                _isVaultUnlocked.value = true
+                refreshVaultInventory()
             }
-            onFailed()
+            matchesDecoy -> {
+                prefsRepo.recordAuthResult(success = true)
+                _isDecoyMode.value = true
+                _isVaultUnlocked.value = true
+                _statusBanner.value = str(R.string.msg_decoy_active)
+                refreshVaultInventory()
+            }
+            else -> {
+                prefsRepo.recordAuthResult(success = false)
+                val newFailCount = meta.failedAttempts + 1
+                if (meta.intruderSelfieOptIn && newFailCount >= 3) {
+                    IntruderSelfieCapture.captureSilentFrontSnapshot(getApplication()) { bytes ->
+                        mediaRepo.recordIntruderEvent(newFailCount, bytes)
+                        refreshVaultInventory()
+                    }
+                }
+                onFailed()
+            }
         }
     }
 
     fun unlockWithBiometricSuccess() = viewModelScope.launch {
         prefsRepo.recordAuthResult(success = true)
+        _isDecoyMode.value = false
         _isVaultUnlocked.value = true
         refreshVaultInventory()
     }
 
     fun unlockWithRecoveryKey(keyInput: String, onFailed: () -> Unit) = viewModelScope.launch {
+        if (_cooldownRemainingSec.value > 0) {
+            onFailed()
+            return@launch
+        }
         val meta = vaultMeta.value
         val normalized = crypto.normalizeRecoveryKey(keyInput)
         val ok = !meta.recoveryHash.isNullOrBlank() && crypto.verifySecret(normalized, meta.recoveryHash)
         if (ok) {
             prefsRepo.recordAuthResult(success = true)
+            _isDecoyMode.value = false
             _isVaultUnlocked.value = true
             refreshVaultInventory()
         } else {
+            prefsRepo.recordAuthResult(success = false)
             onFailed()
         }
     }
 
     fun lockVaultNow() {
         _isVaultUnlocked.value = false
+        _isDecoyMode.value = false
     }
 
     fun saveLocalContactHint(hint: String) = viewModelScope.launch {
@@ -383,42 +522,60 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun importMediaIntoVault(uri: Uri) = viewModelScope.launch {
-        mediaRepo.importFromUri(uri)
+        mediaRepo.importFromUri(uri, decoy = _isDecoyMode.value)
             .onSuccess {
                 refreshVaultInventory()
-                _statusBanner.value = "${it.originalName} • AES-256-GCM"
+                _statusBanner.value = str(R.string.msg_vault_imported, it.originalName)
             }
             .onFailure {
-                _statusBanner.value = it.localizedMessage ?: "Import failed"
+                _statusBanner.value = str(R.string.msg_vault_import_failed)
             }
     }
 
     suspend fun loadDecryptedMediaBitmap(itemId: String): Bitmap? =
-        mediaRepo.decryptPreviewBitmap(itemId)
+        mediaRepo.decryptPreviewBitmap(itemId, decoy = _isDecoyMode.value)
 
     fun deleteMediaItem(itemId: String) = viewModelScope.launch {
-        mediaRepo.deleteItem(itemId)
+        mediaRepo.deleteItem(itemId, decoy = _isDecoyMode.value)
         refreshVaultInventory()
     }
 
     fun exportVaultArchive(destUri: Uri, passphrase: String) = viewModelScope.launch {
-        mediaRepo.exportPortableVault(destUri, passphrase)
-            .onSuccess { count -> _statusBanner.value = "Exported $count items (.vault)" }
-            .onFailure { _statusBanner.value = it.localizedMessage ?: "Export failed" }
+        mediaRepo.exportPortableVault(destUri, passphrase, decoy = _isDecoyMode.value)
+            .onSuccess { count -> _statusBanner.value = str(R.string.msg_vault_exported, count) }
+            .onFailure { _statusBanner.value = str(R.string.msg_vault_export_failed) }
     }
 
     fun importVaultArchive(sourceUri: Uri, passphrase: String) = viewModelScope.launch {
-        mediaRepo.importPortableVault(sourceUri, passphrase)
+        mediaRepo.importPortableVault(sourceUri, passphrase, decoy = _isDecoyMode.value)
             .onSuccess { count ->
                 refreshVaultInventory()
-                _statusBanner.value = "Imported $count items (.vault)"
+                _statusBanner.value = str(R.string.msg_vault_archive_imported, count)
             }
-            .onFailure { _statusBanner.value = it.localizedMessage ?: "Import failed" }
+            .onFailure { _statusBanner.value = str(R.string.msg_vault_import_failed) }
     }
 
     fun exportRecoveryBackup(destUri: Uri, recoveryKey: String, hint: String) = viewModelScope.launch {
         mediaRepo.exportLocalRecoveryBackup(destUri, recoveryKey, hint)
-            .onSuccess { _statusBanner.value = "Encrypted backup saved locally" }
-            .onFailure { _statusBanner.value = it.localizedMessage ?: "Backup failed" }
+            .onSuccess { _statusBanner.value = str(R.string.msg_backup_saved) }
+            .onFailure { _statusBanner.value = str(R.string.msg_backup_failed) }
     }
+
+    fun exportLauncherBackup(destUri: Uri, passphrase: String) = viewModelScope.launch {
+        prefsRepo.exportEncryptedBackup(destUri, passphrase)
+            .onSuccess { _statusBanner.value = str(R.string.msg_backup_saved) }
+            .onFailure { _statusBanner.value = str(R.string.msg_backup_failed) }
+    }
+
+    fun importLauncherBackup(sourceUri: Uri, passphrase: String) = viewModelScope.launch {
+        prefsRepo.importEncryptedBackup(sourceUri, passphrase)
+            .onSuccess { payload ->
+                localDb.syncFolders(payload.folders)
+                _statusBanner.value = str(R.string.msg_backup_restored)
+            }
+            .onFailure { _statusBanner.value = str(R.string.msg_backup_failed) }
+    }
+
+    private fun str(resId: Int, vararg args: Any): String =
+        getApplication<Application>().getString(resId, *args)
 }

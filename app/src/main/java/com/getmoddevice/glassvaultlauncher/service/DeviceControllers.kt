@@ -3,14 +3,20 @@ package com.getmoddevice.glassvaultlauncher.service
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.app.WallpaperManager
 import android.app.admin.DeviceAdminReceiver
 import android.app.admin.DevicePolicyManager
 import android.bluetooth.BluetoothManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageFormat
 import android.graphics.drawable.Drawable
 import android.hardware.Sensor
@@ -22,15 +28,20 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.params.OutputConfiguration
+import android.hardware.camera2.params.SessionConfiguration
 import android.media.AudioManager
 import android.media.ImageReader
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
+import android.os.UserHandle
+import android.os.UserManager
 import android.provider.Settings
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -39,60 +50,147 @@ import androidx.fragment.app.FragmentActivity
 import com.getmoddevice.glassvaultlauncher.data.icons.GlassIconEngine
 import com.getmoddevice.glassvaultlauncher.domain.model.ControlTilesState
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherAppInfo
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/**
+ * Safely unwraps any [ContextWrapper] chain (such as locale/theme wrappers) to recover
+ * the hosting [FragmentActivity] required by [BiometricPrompt].
+ */
+tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+    is FragmentActivity -> this
+    is ContextWrapper -> baseContext.findFragmentActivity()
+    else -> null
+}
 
 class LauncherDeviceAdminReceiver : DeviceAdminReceiver()
 
 data class LoadedAppRecord(
     val info: LauncherAppInfo,
     val drawable: Drawable?,
-    val dominantHue: Float
+    val dominantHue: Float,
+    val isWorkProfile: Boolean = false,
+    val userHandle: UserHandle? = null
 )
 
 object InstalledAppsLoader {
     suspend fun loadLaunchableApps(context: Context): List<LoadedAppRecord> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
-        val intent = Intent(Intent.ACTION_MAIN, null).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-        }
-        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.queryIntentActivities(intent, 0)
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+        val userManager = context.getSystemService(Context.USER_SERVICE) as? UserManager
+        val profiles = runCatching { userManager?.userProfiles.orEmpty() }.getOrDefault(emptyList())
+        val myHandle = android.os.Process.myUserHandle()
+
+        val records = mutableListOf<LoadedAppRecord>()
+        if (launcherApps != null && profiles.isNotEmpty()) {
+            for (profile in profiles) {
+                val isWork = profile != myHandle
+                val list = runCatching { launcherApps.getActivityList(null, profile) }.getOrDefault(emptyList())
+                for (lai in list) {
+                    val pkg = lai.applicationInfo.packageName
+                    if (pkg == context.packageName && !isWork) continue
+                    val cls = lai.name
+                    val label = lai.label?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: pkg
+                    val drawable = runCatching { lai.getBadgedIcon(0) }.getOrNull()
+                    val isSys = (lai.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                    val hue = GlassIconEngine.extractDominantHue(drawable, pkg)
+                    records += LoadedAppRecord(
+                        info = LauncherAppInfo(pkg, cls, label, isSys),
+                        drawable = drawable,
+                        dominantHue = hue,
+                        isWorkProfile = isWork,
+                        userHandle = profile
+                    )
+                }
+            }
         }
 
-        resolved
-            .asSequence()
-            .filter { it.activityInfo?.packageName != context.packageName }
-            .mapNotNull { info ->
-                val activity = info.activityInfo ?: return@mapNotNull null
+        if (records.isEmpty()) {
+            val intent = Intent(Intent.ACTION_MAIN, null).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+            }
+            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(intent, 0)
+            }
+            resolved.forEach { info ->
+                val activity = info.activityInfo ?: return@forEach
                 val pkg = activity.packageName
+                if (pkg == context.packageName) return@forEach
                 val cls = activity.name
                 val label = info.loadLabel(pm)?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: pkg
                 val drawable = runCatching { info.loadIcon(pm) }.getOrNull()
                 val isSys = (activity.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                 val hue = GlassIconEngine.extractDominantHue(drawable, pkg)
-                LoadedAppRecord(
+                records += LoadedAppRecord(
                     info = LauncherAppInfo(pkg, cls, label, isSys),
                     drawable = drawable,
                     dominantHue = hue
                 )
             }
-            .distinctBy { it.info.packageName }
+        }
+
+        records
+            .distinctBy { "${it.info.packageName}:${it.isWorkProfile}" }
             .sortedBy { it.info.label.lowercase() }
-            .toList()
     }
 
-    fun launchApp(context: Context, packageName: String): Boolean {
+    fun launchApp(context: Context, packageName: String, userHandle: UserHandle? = null, className: String? = null): Boolean {
         return runCatching {
+            val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+            if (launcherApps != null && userHandle != null && !className.isNullOrBlank()) {
+                launcherApps.startMainActivity(ComponentName(packageName, className), userHandle, null, null)
+                return true
+            }
             val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(launchIntent)
             true
         }.getOrDefault(false)
     }
+
+    fun queryAppShortcuts(context: Context, packageName: String, userHandle: UserHandle?): List<ShortcutInfo> {
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps ?: return emptyList()
+        if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+        val handle = userHandle ?: android.os.Process.myUserHandle()
+        val query = LauncherApps.ShortcutQuery().apply {
+            setPackage(packageName)
+            setQueryFlags(
+                LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+            )
+        }
+        return runCatching { launcherApps.getShortcuts(query, handle).orEmpty().take(5) }.getOrDefault(emptyList())
+    }
+
+    fun startShortcut(context: Context, shortcut: ShortcutInfo): Boolean = runCatching {
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps ?: return false
+        launcherApps.startShortcut(shortcut, null, null)
+        true
+    }.getOrDefault(false)
+
+    fun openAppInfo(context: Context, packageName: String): Boolean = runCatching {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+        true
+    }.getOrDefault(false)
+
+    fun requestUninstall(context: Context, packageName: String): Boolean = runCatching {
+        val intent = Intent(Intent.ACTION_DELETE).apply {
+            data = Uri.fromParts("package", packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+        true
+    }.getOrDefault(false)
 }
 
 class SystemControlManager(private val context: Context) {
@@ -139,7 +237,9 @@ class SystemControlManager(private val context: Context) {
             if (am != null) {
                 val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                 am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
-            } else 0.65f
+            } else {
+                0.65f
+            }
         }.getOrDefault(0.65f)
 
         return ControlTilesState(
@@ -241,6 +341,41 @@ class SystemControlManager(private val context: Context) {
             }
         }.getOrDefault(false)
     }
+
+    suspend fun applySystemWallpaper(uriString: String, lockScreen: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val uri = Uri.parse(uriString)
+            val bitmap = decodeSampledBitmap(context, uri, maxWidth = 1440, maxHeight = 2560)
+                ?: error("Unable to decode wallpaper image")
+            try {
+                val wm = WallpaperManager.getInstance(context)
+                val flags = if (lockScreen) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
+                wm.setBitmap(bitmap, null, true, flags)
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+
+    companion object {
+        fun decodeSampledBitmap(context: Context, uri: Uri, maxWidth: Int, maxHeight: Int): Bitmap? {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, bounds)
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sampleSize = 1
+            while (bounds.outWidth / (sampleSize * 2) >= maxWidth &&
+                bounds.outHeight / (sampleSize * 2) >= maxHeight
+            ) {
+                sampleSize *= 2
+            }
+            val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            return context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, opts)
+            }
+        }
+    }
 }
 
 class SensorParallaxController(
@@ -331,7 +466,13 @@ object BiometricAuthHelper {
     }
 }
 
+/**
+ * Safely captures an opt-in intruder snapshot using modern Camera2 SessionConfiguration (API 28+),
+ * bounded by a timeout guard and single-shot callback so threads/cameras never leak.
+ */
 object IntruderSelfieCapture {
+    private const val CAPTURE_TIMEOUT_MS = 4_000L
+
     @SuppressLint("MissingPermission")
     fun captureSilentFrontSnapshot(context: Context, onCaptured: (ByteArray?) -> Unit) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -359,75 +500,91 @@ object IntruderSelfieCapture {
             return
         }
 
+        val delivered = AtomicBoolean(false)
         val thread = HandlerThread("IntruderCapture").apply { start() }
         val handler = Handler(thread.looper)
         val reader = ImageReader.newInstance(320, 240, ImageFormat.JPEG, 1)
+        var activeCamera: CameraDevice? = null
 
-        var closed = false
-        fun cleanup(device: CameraDevice?) {
-            if (closed) return
-            closed = true
-            runCatching { device?.close() }
+        fun finish(result: ByteArray?) {
+            if (!delivered.compareAndSet(false, true)) return
+            handler.removeCallbacksAndMessages(null)
+            runCatching { activeCamera?.close() }
             runCatching { reader.close() }
             runCatching { thread.quitSafely() }
+            onCaptured(result)
+        }
+
+        handler.postDelayed({ finish(null) }, CAPTURE_TIMEOUT_MS)
+
+        val sessionCallback = object : CameraCaptureSession.StateCallback() {
+            override fun onConfigured(session: CameraCaptureSession) {
+                val camera = activeCamera ?: run {
+                    finish(null)
+                    return
+                }
+                runCatching {
+                    val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
+                    req.addTarget(reader.surface)
+                    req.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                    session.capture(req.build(), null, handler)
+                }.onFailure {
+                    finish(null)
+                }
+            }
+
+            override fun onConfigureFailed(session: CameraCaptureSession) {
+                finish(null)
+            }
         }
 
         runCatching {
-            camMgr.openCamera(frontId, object : CameraDevice.StateCallback() {
-                override fun onOpened(camera: CameraDevice) {
-                    reader.setOnImageAvailableListener({ imgReader ->
-                        val image = imgReader.acquireLatestImage()
-                        val bytes = image?.use { img ->
-                            val buf = img.planes[0].buffer
-                            ByteArray(buf.remaining()).also { buf.get(it) }
+            camMgr.openCamera(
+                frontId,
+                object : CameraDevice.StateCallback() {
+                    override fun onOpened(camera: CameraDevice) {
+                        activeCamera = camera
+                        reader.setOnImageAvailableListener({ imgReader ->
+                            val image = imgReader.acquireLatestImage()
+                            val bytes = image?.use { img ->
+                                val buf = img.planes[0].buffer
+                                ByteArray(buf.remaining()).also { buf.get(it) }
+                            }
+                            finish(bytes)
+                        }, handler)
+
+                        runCatching {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                val config = SessionConfiguration(
+                                    SessionConfiguration.SESSION_REGULAR,
+                                    listOf(OutputConfiguration(reader.surface)),
+                                    Executors.newSingleThreadExecutor(),
+                                    sessionCallback
+                                )
+                                camera.createCaptureSession(config)
+                            } else {
+                                @Suppress("DEPRECATION")
+                                camera.createCaptureSession(listOf(reader.surface), sessionCallback, handler)
+                            }
+                        }.onFailure {
+                            finish(null)
                         }
-                        cleanup(camera)
-                        onCaptured(bytes)
-                    }, handler)
-
-                    runCatching {
-                        @Suppress("DEPRECATION")
-                        camera.createCaptureSession(
-                            listOf(reader.surface),
-                            object : CameraCaptureSession.StateCallback() {
-                                override fun onConfigured(session: CameraCaptureSession) {
-                                    runCatching {
-                                        val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
-                                        req.addTarget(reader.surface)
-                                        req.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
-                                        session.capture(req.build(), null, handler)
-                                    }.onFailure {
-                                        cleanup(camera)
-                                        onCaptured(null)
-                                    }
-                                }
-
-                                override fun onConfigureFailed(session: CameraCaptureSession) {
-                                    cleanup(camera)
-                                    onCaptured(null)
-                                }
-                            },
-                            handler
-                        )
-                    }.onFailure {
-                        cleanup(camera)
-                        onCaptured(null)
                     }
-                }
 
-                override fun onDisconnected(camera: CameraDevice) {
-                    cleanup(camera)
-                    onCaptured(null)
-                }
+                    override fun onDisconnected(camera: CameraDevice) {
+                        activeCamera = camera
+                        finish(null)
+                    }
 
-                override fun onError(camera: CameraDevice, error: Int) {
-                    cleanup(camera)
-                    onCaptured(null)
-                }
-            }, handler)
+                    override fun onError(camera: CameraDevice, error: Int) {
+                        activeCamera = camera
+                        finish(null)
+                    }
+                },
+                handler
+            )
         }.onFailure {
-            cleanup(null)
-            onCaptured(null)
+            finish(null)
         }
     }
 }

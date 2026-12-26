@@ -25,8 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.UploadFile
+import com.getmoddevice.glassvaultlauncher.ui.components.GlassIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -71,6 +70,7 @@ fun StudioScreen(
     onSelectLockMesh: (MeshPreset) -> Unit,
     onSelectHomeWallpaper: (String?) -> Unit,
     onSelectLockWallpaper: (String?) -> Unit,
+    onApplySystemWallpaper: (String?, Boolean) -> Unit,
     onHomeBlurChange: (Float) -> Unit,
     onLockBlurChange: (Float) -> Unit,
     onSelectClockStyle: (ClockStyle) -> Unit,
@@ -168,7 +168,7 @@ fun StudioScreen(
                     onClick = { xmlPicker.launch(arrayOf("text/xml", "application/xml")) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Rounded.UploadFile, contentDescription = null)
+                    Icon(GlassIcons.UploadFile, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.import_appfilter))
                 }
@@ -202,9 +202,12 @@ fun StudioScreen(
         WallpaperConfigCard(
             title = stringResource(R.string.wallpaper_home),
             selectedMesh = preferences.homeMeshPreset,
+            wallpaperUri = preferences.homeWallpaperUri,
+            applyLabel = stringResource(R.string.apply_system_home_wallpaper),
             blurRadius = preferences.homeBlurRadius,
             accentColor = accentColor,
             onPickGallery = { homePicker.launch(arrayOf("image/*")) },
+            onApplySystem = { onApplySystemWallpaper(preferences.homeWallpaperUri, false) },
             onSelectMesh = onSelectHomeMesh,
             onBlurChange = onHomeBlurChange
         )
@@ -212,9 +215,12 @@ fun StudioScreen(
         WallpaperConfigCard(
             title = stringResource(R.string.wallpaper_lock),
             selectedMesh = preferences.lockMeshPreset,
+            wallpaperUri = preferences.lockWallpaperUri,
+            applyLabel = stringResource(R.string.apply_system_lock_wallpaper),
             blurRadius = preferences.lockBlurRadius,
             accentColor = accentColor,
             onPickGallery = { lockPicker.launch(arrayOf("image/*")) },
+            onApplySystem = { onApplySystemWallpaper(preferences.lockWallpaperUri, true) },
             onSelectMesh = onSelectLockMesh,
             onBlurChange = onLockBlurChange
         )
@@ -300,9 +306,12 @@ fun StudioScreen(
 private fun WallpaperConfigCard(
     title: String,
     selectedMesh: MeshPreset,
+    wallpaperUri: String?,
+    applyLabel: String,
     blurRadius: Float,
     accentColor: Color,
     onPickGallery: () -> Unit,
+    onApplySystem: () -> Unit,
     onSelectMesh: (MeshPreset) -> Unit,
     onBlurChange: (Float) -> Unit
 ) {
@@ -315,9 +324,14 @@ private fun WallpaperConfigCard(
             ) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = accentColor)
                 OutlinedButton(onClick = onPickGallery) {
-                    Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(GlassIcons.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.pick_gallery))
+                }
+            }
+            if (!wallpaperUri.isNullOrBlank()) {
+                OutlinedButton(onClick = onApplySystem, modifier = Modifier.fillMaxWidth()) {
+                    Text(applyLabel)
                 }
             }
             Text(stringResource(R.string.mesh_generator), style = MaterialTheme.typography.labelMedium)

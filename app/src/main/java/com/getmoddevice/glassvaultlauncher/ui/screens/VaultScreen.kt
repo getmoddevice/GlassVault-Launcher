@@ -25,20 +25,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,7 +72,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.fragment.app.FragmentActivity
 import com.getmoddevice.glassvaultlauncher.R
 import com.getmoddevice.glassvaultlauncher.domain.model.IntruderLogEntry
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
@@ -87,6 +79,8 @@ import com.getmoddevice.glassvaultlauncher.domain.model.VaultMediaItem
 import com.getmoddevice.glassvaultlauncher.domain.model.VaultSecurityState
 import com.getmoddevice.glassvaultlauncher.service.BiometricAuthHelper
 import com.getmoddevice.glassvaultlauncher.service.LoadedAppRecord
+import com.getmoddevice.glassvaultlauncher.service.findFragmentActivity
+import com.getmoddevice.glassvaultlauncher.ui.components.GlassIcons
 import com.getmoddevice.glassvaultlauncher.ui.theme.GlassCard
 import java.text.DateFormat
 import java.util.Date
@@ -102,7 +96,7 @@ fun VaultScreen(
     generatedRecoveryKey: String?,
     cooldownRemainingSec: Int,
     accentColor: Color,
-    onConfigureLock: (pin: String, pattern: String) -> Unit,
+    onConfigureLock: (pin: String, pattern: String, decoyPin: String) -> Unit,
     onAttemptUnlock: (secret: String, isPattern: Boolean, onFailed: () -> Unit) -> Unit,
     onBiometricSuccess: () -> Unit,
     onUnlockWithRecoveryKey: (String, () -> Unit) -> Unit,
@@ -138,7 +132,7 @@ fun VaultScreen(
             accentColor = accentColor,
             onAttemptUnlock = onAttemptUnlock,
             onBiometricTrigger = {
-                val activity = context as? FragmentActivity
+                val activity = context.findFragmentActivity()
                 if (activity != null) {
                     BiometricAuthHelper.authenticate(
                         activity = activity,
@@ -235,10 +229,11 @@ fun VaultScreen(
 @Composable
 private fun VaultSetupView(
     accentColor: Color,
-    onSave: (String, String) -> Unit,
+    onSave: (String, String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var pin by remember { mutableStateOf("") }
+    var decoyPin by remember { mutableStateOf("") }
     var pattern by remember { mutableStateOf("") }
 
     Column(
@@ -265,18 +260,27 @@ private fun VaultSetupView(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("${stringResource(R.string.vault_pattern_label)} (${pattern.length} nodes)", color = Color(0xFFE2E8F0))
+                OutlinedTextField(
+                    value = decoyPin,
+                    onValueChange = { if (it.length <= 8 && it.all(Char::isDigit)) decoyPin = it },
+                    label = { Text(stringResource(R.string.vault_decoy_pin_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("${stringResource(R.string.vault_pattern_label)} (${pattern.length})", color = Color(0xFFE2E8F0))
                 PatternGridInput(
                     accentColor = accentColor,
                     onPatternCompleted = { drawn -> pattern = drawn }
                 )
                 Button(
-                    onClick = { onSave(pin, pattern) },
+                    onClick = { onSave(pin, pattern, decoyPin) },
                     enabled = pin.length in 4..8 || pattern.length >= 4,
                     colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Rounded.LockOpen, contentDescription = null)
+                    Icon(GlassIcons.LockOpen, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.save_override))
                 }
@@ -331,8 +335,8 @@ private fun VaultGateView(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (vaultState.hasPin && vaultState.hasPattern && !showRecovery) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.FilterChip(selected = !modePattern, onClick = { modePattern = false }, label = { Text(stringResource(R.string.vault_choose_pin)) })
-                        androidx.compose.material3.FilterChip(selected = modePattern, onClick = { modePattern = true }, label = { Text(stringResource(R.string.vault_choose_pattern)) })
+                        FilterChip(selected = !modePattern, onClick = { modePattern = false }, label = { Text(stringResource(R.string.vault_choose_pin)) })
+                        FilterChip(selected = modePattern, onClick = { modePattern = true }, label = { Text(stringResource(R.string.vault_choose_pattern)) })
                     }
                 }
                 if (showRecovery) {
@@ -371,15 +375,15 @@ private fun VaultGateView(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = { showRecovery = !showRecovery }) {
-                        Icon(Icons.Rounded.Key, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(GlassIcons.Key, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (showRecovery) "Back" else stringResource(R.string.recover_with_key))
+                        Text(if (showRecovery) stringResource(R.string.action_back) else stringResource(R.string.recover_with_key))
                     }
                 }
 
                 if (biometricAvailable && !showRecovery) {
                     OutlinedButton(onClick = onBiometricTrigger, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = accentColor)
+                        Icon(GlassIcons.Fingerprint, contentDescription = null, tint = accentColor)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.vault_use_biometric))
                     }
@@ -534,7 +538,7 @@ private fun HiddenAppsTab(
                         if (isHidden) onUnhide(rec.info.packageName) else onHide(rec.info.packageName)
                     }) {
                         Icon(
-                            imageVector = if (isHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                            imageVector = if (isHidden) GlassIcons.Visibility else GlassIcons.VisibilityOff,
                             contentDescription = null,
                             tint = if (isHidden) accentColor else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -557,7 +561,7 @@ private fun MediaVaultTab(
 ) {
     var previewItem by remember { mutableStateOf<VaultMediaItem?>(null) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var archivePassphrase by remember { mutableStateOf("glassvault") }
+    var archivePassphrase by remember { mutableStateOf("") }
     var showArchiveDialog by remember { mutableStateOf<Boolean?>(null) }
 
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -586,19 +590,19 @@ private fun MediaVaultTab(
             colors = ButtonDefaults.buttonColors(containerColor = accentColor),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null)
+            Icon(GlassIcons.AddPhoto, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.import_media_vault))
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { showArchiveDialog = true }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(GlassIcons.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.export_vault_archive), maxLines = 1)
             }
             OutlinedButton(onClick = { showArchiveDialog = false }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(GlassIcons.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.import_vault_archive), maxLines = 1)
             }
@@ -625,7 +629,7 @@ private fun MediaVaultTab(
                         )
                     }
                     TextButton(onClick = { previewItem = item }) {
-                        Text("Decrypt")
+                        Text(stringResource(R.string.action_decrypt))
                     }
                     IconButton(onClick = { onDeleteItem(item.id) }) {
                         Icon(Icons.Rounded.Delete, contentDescription = null, tint = Color(0xFFFB7185))
@@ -656,7 +660,7 @@ private fun MediaVaultTab(
                     Text("Encrypted stream decrypted in memory (${openPreview.sizeBytes} bytes, ${openPreview.mimeType})")
                 }
             },
-            confirmButton = { TextButton(onClick = { previewItem = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { previewItem = null }) { Text(stringResource(R.string.action_close)) } }
         )
     }
 
@@ -669,18 +673,18 @@ private fun MediaVaultTab(
                 OutlinedTextField(
                     value = archivePassphrase,
                     onValueChange = { archivePassphrase = it },
-                    label = { Text("Passphrase / Recovery Key") },
+                    label = { Text(stringResource(R.string.vault_passphrase_label)) },
                     singleLine = true
                 )
             },
             confirmButton = {
-                Button(onClick = {
+                Button(enabled = archivePassphrase.length >= 8, onClick = {
                     showArchiveDialog = null
                     if (isExport) exportLauncher.launch("glassvault-backup.vault")
                     else importLauncher.launch(arrayOf("*/*"))
-                }) { Text("Continue") }
+                }) { Text(stringResource(R.string.action_continue)) }
             },
-            dismissButton = { TextButton(onClick = { showArchiveDialog = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showArchiveDialog = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }
@@ -696,8 +700,8 @@ private fun RecoveryTab(
 ) {
     var hintInput by remember(vaultState.localContactHint) { mutableStateOf(vaultState.localContactHint) }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val key = generatedRecoveryKey ?: vaultState.recoveryKeyLast4.padStart(8, 'X')
-        if (uri != null) onExportBackup(uri, key, hintInput)
+        val key = generatedRecoveryKey.orEmpty()
+        if (uri != null && key.length >= 16) onExportBackup(uri, key, hintInput)
     }
 
     Column(
@@ -715,7 +719,7 @@ private fun RecoveryTab(
                     fontWeight = FontWeight.Bold
                 )
                 OutlinedButton(onClick = onRegenerateKey, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Rounded.Key, contentDescription = null)
+                    Icon(GlassIcons.Key, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.generate_recovery_key))
                 }
