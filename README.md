@@ -3,7 +3,7 @@
 > **Beta.** The vault has not had an independent security review yet. Keep another copy of anything important.
 
 GETMODDEVICE — Md Jubair
-ডেভেলপড বাই মোহাম্মদ জুবায়ের
+Developed by Md Jubair
 
 GlassVault Launcher is an offline Android home launcher with a private media vault, built with Kotlin, Jetpack Compose, Material 3, and Android Keystore AES-256-GCM. It declares no `INTERNET` permission and uses no analytics, ad SDKs, or remote services.
 

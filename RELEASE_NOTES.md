@@ -3,7 +3,7 @@
 > **Beta.** The vault has not had an independent security review yet. Keep another copy of anything important.
 
 Developer: GETMODDEVICE — Md Jubair
-ডেভেলপড বাই মোহাম্মদ জুবায়ের
+Developed by Md Jubair
 
 ## Summary of Current State
 

@@ -1,6 +1,6 @@
 # Privacy Policy — GlassVault Launcher
 
-Developer: GETMODDEVICE — Md Jubair (ডেভেলপড বাই মোহাম্মদ জুবায়ের)
+Developer: GETMODDEVICE — Md Jubair (Developed by Md Jubair)
 Effective date: December 25, 2026
 
 ## Data Handling
