@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', 'Hind Siliguri', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom hairline glass surface */
+.glass-surface {
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* Subtle scrollbar for clean launcher aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+@keyframes crtCollapse {
+  0% { transform: scaleY(0.08); opacity: 0.2; }
+  45% { transform: scaleY(0.18); opacity: 0.9; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes shutterSlide {
+  0% { transform: translateY(-48px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes rippleCollapse {
+  0% { transform: scale(1.08); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes blurFade {
+  0% { filter: blur(18px); opacity: 0; }
+  100% { filter: blur(0px); opacity: 1; }
+}
+
+.anim-crt {
+  animation: crtCollapse 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-shutter {
+  animation: shutterSlide 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-ripple {
+  animation: rippleCollapse 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-blur {
+  animation: blurFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-crt, .anim-shutter, .anim-ripple, .anim-blur {
+    animation-duration: 0.08s !important;
+  }
+}
