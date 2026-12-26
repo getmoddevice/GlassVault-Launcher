@@ -198,13 +198,13 @@ fun SettingsAboutScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = stringResource(R.string.developer_credit_upload_note),
+                    text = stringResource(R.string.developer_credit_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painter = painterResource(id = R.drawable.getmoddevice_logo_upload),
+                        painter = painterResource(id = R.drawable.brand_logo),
                         contentDescription = "GETMODDEVICE logo",
                         modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)),
                         contentScale = ContentScale.Crop

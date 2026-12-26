@@ -1,22 +1,20 @@
-# Release Notes — GlassVault Launcher v1.0.0
+# Release Notes — GlassVault Launcher (Beta)
 
-**Developer:** GETMODDEVICE — Md Jubair  
-**ডেভেলপড বাই মোহাম্মদ জুবায়ের**
+> **Beta.** The vault has not had an independent security review yet. Keep another copy of anything important.
 
-## Highlights in v1.0.0
-- **Bright 3D Glass Icons (Copyright-Free, Original-Matched):**
-  - Procedural 3D glass pipeline hue-matched to original app `Drawable` / `AdaptiveIconDrawable`, with specular rim, inner bevel, soft drop shadow, and gyro/touch parallax tilt.
-  - Multi-Color Icon Pack Switcher (`Vivid Glass`, `Obsidian Mono`, `Neon Rim`, `Pastel Frost`, `Adaptive Original`), local `appfilter.xml` support, and per-app override/disguise.
-- **Multi-Color Glass Control Center:**
-  - 6 live glass themes (`Aurora Cyan`, `Emerald Glass`, `Sunset Coral`, `Royal Violet`, `Obsidian Clear`, `Custom Accent`) and 3 layout presets (`Compact Grid`, `Sliders First`, `Capsule Dock`) with safe Android Settings/System fallbacks.
-- **Dual Wallpaper, Clocks & Lock Animations:**
-  - Independent Home & Lock wallpapers with gallery picker, auto-blur, and 5 procedural mesh generators.
-  - 5 clock styles (`Glass Stacked`, `Minimal Pill`, `Analog Chrono`, `Editorial Split`, `Digital Matrix`) synced with Bangla/English date and accent color.
-  - 4 hardware-accelerated lock animations (`CRT Off`, `Glass Blur Fade`, `Shutter Slide`, `Ripple Collapse`) plus `Reduced Motion` toggle.
-- **Privacy Vault, Auth & Hardening:**
-  - PIN, 3x3 Pattern, `BiometricPrompt` (auto-hidden when hardware is unsupported), and 5-attempt cooldown.
-  - AES-256-GCM Media Vault with EXIF stripping, streaming in-memory decrypt without temp-file leaks, and `.vault` export/import.
-  - Local 24-character Recovery Key + optional local Email/Phone hint & encrypted backup.
-  - Hardening: `FLAG_SECURE`, Recent-apps blur veil, Flip-to-Lock sensor, opt-in Intruder Selfie, and transparent non-root app-hiding notice.
-- **Localization & Build Hygiene:**
-  - Full in-app `বাংলা` & `English` (`strings.xml`), `Dark Glass` / `Light` / `System` themes, R8/ProGuard minification, `arm64-v8a` ABI-split APKs, and SHA-256 checksums.
+Developer: GETMODDEVICE — Md Jubair
+ডেভেলপড বাই মোহাম্মদ জুবায়ের
+
+## Summary of Current State
+
+- Home launcher with `AppWidgetHost` placement, 4-slot dock, and vertical/horizontal app drawer.
+- Five procedural icon palettes, local `appfilter.xml` parsing, and per-app label/hue/disguise overrides.
+- Control Center with theme accents, layout presets, flashlight toggle, media volume slider, and system panel shortcuts.
+- Dual in-launcher background meshes/wallpapers, 5 clock styles, and 4 in-launcher lock preview animations.
+- Privacy Vault (Beta) with PIN/pattern/biometric gate, 5-attempt cooldown, Android Keystore AES-256-GCM file encryption in `filesDir/vault_media/`, `.vault` archive export/import, and local recovery key generation.
+- English and Bangla (`res/values/strings.xml` and `res/values-bn/strings.xml`) UI localization.
+
+## Notes
+
+- CI builds debug APKs for verification. Final signed releases are gated on physical-device testing and maintainer approval.
+- See [README.md](README.md) for current limitations regarding large media buffering, non-root app hiding, and in-launcher lock previews.

@@ -1,5 +1,6 @@
 *.iml
 .gradle/
+.kotlin/
 /local.properties
 .idea/
 .DS_Store
@@ -10,16 +11,10 @@ captures/
 .cxx/
 *.jks
 *.keystore
-keystore.properties
-signing/
+*.log
+/keystore.properties
+/signing/
+/release-apks/
 downloadable-apk/
 installable-debug-apk/
 release-artifacts/
-# Local / secrets / build outputs
-/release-apks/
-/signing/
-/keystore.properties
-.kotlin/
-_tmp_home.kt
-web-preview/.server.log
-*.log

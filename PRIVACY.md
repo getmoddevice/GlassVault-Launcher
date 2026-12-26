@@ -1,24 +1,29 @@
 # Privacy Policy — GlassVault Launcher
 
-**Developer:** GETMODDEVICE — Md Jubair (ডেভেলপড বাই মোহাম্মদ জুবায়ের)  
-**Effective Date:** December 25, 2026
+Developer: GETMODDEVICE — Md Jubair (ডেভেলপড বাই মোহাম্মদ জুবায়ের)
+Effective date: December 25, 2026
 
-## 1. 100% Offline & Zero Telemetry
-GlassVault Launcher operates entirely on your device. It contains **no analytics SDKs, no ad networks, no remote telemetry, no paid cloud backends, and no Play Console billing dependencies**.
+## Data Handling
 
-## 2. Encrypted Media Vault
-- Vaulted photos, videos, and files are stored strictly inside app-private storage (`filesDir/vault_media/`) and encrypted with **AES-256-GCM** using keys backed by the Android Keystore (`KeyGenParameterSpec`).
-- EXIF metadata (GPS coordinates, camera model, timestamps) is stripped prior to encryption where supported.
-- Decryption streams directly into memory without writing plaintext temporary files to shared storage.
-- Portable `.vault` export files are encrypted with **PBKDF2-HMAC-SHA256 + AES-256-GCM** using your chosen passphrase or Recovery Key.
+GlassVault Launcher runs on the device. The manifest declares no `INTERNET` permission, and the app includes no analytics SDKs, ad networks, remote telemetry, or cloud sync. CI fails if the merged manifest contains `android.permission.INTERNET`.
 
-## 3. Recovery & Optional Hints
-- Recovery Keys are generated locally via `SecureRandom` and stored solely as salted hashes.
-- Optional Email/Phone hints and encrypted backups remain 100% local files you control — zero paid SMS or SMTP services are used.
+The app reads the list of installed launchable packages to populate the home screen, dock picker, app drawer, and search. `QUERY_ALL_PACKAGES` is declared for that purpose. App labels and icons stay on the device; they are not sent anywhere.
 
-## 4. Camera & Sensor Usage
-- **Gyroscope / Accelerometer:** Used exclusively in-memory for 3D icon parallax tilt and optional Flip-to-Lock Vault protection.
-- **Front Camera (Opt-in Intruder Selfie):** Disabled by default. Only requested if you explicitly opt in, and captures are saved strictly inside app-private encrypted storage after 3+ failed unlock attempts.
+Preferences, app overrides, and hidden-app settings are stored in app-private DataStore. The media vault stores files in `filesDir/vault_media/` encrypted with AES-256-GCM using a key backed by Android Keystore. Imported images are stripped of EXIF metadata for JPEG, PNG, and WebP where supported; other formats are stored unchanged. Media import and `.vault` archive export currently buffer file bytes in memory and do not write decrypted temporary files to shared storage.
 
-## 5. Non-Root App Hiding Transparency
-On standard non-rooted Android devices, hiding an app removes it from GlassVault Launcher's Home Screen, App Drawer, and Search results. Android's OS continues to display installed packages in **System Settings → Apps**.
+The optional recovery key is generated locally with `SecureRandom` and shown to the user once. Recovery backups are local files chosen by the user through the system file picker; the app does not transmit or host them. An optional contact hint is stored locally.
+
+## Device Access
+
+- Gyroscope and accelerometer: used in memory for icon parallax and optional flip-to-lock.
+- Front camera: opt-in intruder selfie, off by default. When enabled, a capture is taken after repeated failed unlock attempts and kept inside app-private storage.
+- Biometrics: `BiometricPrompt` is used only to unlock the vault when the device supports it.
+- Flashlight, Wi-Fi, Bluetooth, volume, brightness, rotation, DND, and battery saver: controlled through Android system APIs or settings panels. `ACCESS_WIFI_STATE` and `ACCESS_NETWORK_STATE` are used to read tile state only.
+
+## App Hiding
+
+On a non-rooted Android device, hiding an app removes it from GlassVault Launcher's home screen, drawer, and search. Android System Settings and the app store still list installed packages.
+
+## Backups
+
+`allowBackup="false"` and `fullBackupContent="false"` are set, and `data_extraction_rules.xml` excludes app data from cloud and device-to-device backup. On Android 12 and later, the system may still transfer app data between devices during setup; see the repository README for current limits.

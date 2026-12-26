@@ -155,6 +155,6 @@
     <string name="vault_choose_pattern">Pattern</string>
     <string name="vault_use_biometric">Use Fingerprint</string>
     <string name="vault_bio_not_available">Fingerprint unavailable on this device</string>
-    <string name="developer_credit_upload_note">GETMODDEVICE logo and personal portrait photo integrated in About section.</string>
+    <string name="developer_credit_note">GETMODDEVICE logo and developer portrait integrated in About section.</string>
     <string name="widget_description">GlassVault quick actions: Home, Vault, Control Center</string>
 </resources>
