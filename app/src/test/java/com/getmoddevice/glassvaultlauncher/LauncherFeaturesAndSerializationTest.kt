@@ -1,5 +1,6 @@
 package com.getmoddevice.glassvaultlauncher
 
+import androidx.compose.ui.graphics.Color
 import com.getmoddevice.glassvaultlauncher.data.icons.AppFilterParser
 import com.getmoddevice.glassvaultlauncher.domain.model.AppFolder
 import com.getmoddevice.glassvaultlauncher.domain.model.AppOverride
@@ -9,8 +10,10 @@ import com.getmoddevice.glassvaultlauncher.domain.model.LauncherAppInfo
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherBackupPayload
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
 import com.getmoddevice.glassvaultlauncher.service.LoadedAppRecord
+import com.getmoddevice.glassvaultlauncher.ui.components.BuiltInWallpapers
 import com.getmoddevice.glassvaultlauncher.ui.screens.filterLauncherApps
 import com.getmoddevice.glassvaultlauncher.ui.screens.fuzzyMatches
+import com.getmoddevice.glassvaultlauncher.ui.theme.accessibleOnAccent
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -107,5 +110,36 @@ class LauncherFeaturesAndSerializationTest {
             <resources><item component="ComponentInfo{a/b}" drawable="&xxe;" /></resources>
         """.trimIndent()
         assertTrue(runCatching { AppFilterParser.parse(maliciousXml) }.isFailure)
+    }
+
+    @Test
+    fun builtInWallpapersCatalogContainsSixUniqueEntriesAndResolvesUris() {
+        assertTrue(BuiltInWallpapers.all.size >= 6)
+        assertEquals(BuiltInWallpapers.all.size, BuiltInWallpapers.all.map { it.id }.distinct().size)
+        BuiltInWallpapers.all.forEach { wp ->
+            assertTrue(BuiltInWallpapers.isBuiltIn(wp.uriString))
+            assertEquals(wp, BuiltInWallpapers.findByUri(wp.uriString))
+        }
+        assertFalse(BuiltInWallpapers.isBuiltIn("content://media/external/images/1"))
+        assertEquals(null, BuiltInWallpapers.findByUri("content://media/external/images/1"))
+    }
+
+    @Test
+    fun backupPayloadRoundTripsHomeAppsCopyList() {
+        val original = LauncherBackupPayload(
+            version = 2,
+            homeApps = listOf("com.android.camera2", "org.mozilla.firefox", "com.android.settings")
+        )
+        val encoded = json.encodeToString(original)
+        val decoded = json.decodeFromString<LauncherBackupPayload>(encoded)
+        assertEquals(original.homeApps, decoded.homeApps)
+    }
+
+    @Test
+    fun accessibleOnAccentChoosesHighContrastForeground() {
+        assertEquals(Color(0xFF0F172A), accessibleOnAccent(Color(0xFF22D3EE)))
+        assertEquals(Color(0xFF0F172A), accessibleOnAccent(Color(0xFFE2E8F0)))
+        assertEquals(Color(0xFFF8FAFC), accessibleOnAccent(Color(0xFF0F172A)))
+        assertEquals(Color(0xFFF8FAFC), accessibleOnAccent(Color(0xFF1E3A8A)))
     }
 }
