@@ -39,9 +39,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -120,7 +122,7 @@ internal fun HomeModeView(
     Box(
         modifier = modifier.fillMaxSize().pointerInput(preferences.doubleTapLockEnabled) {
             detectTapGestures(
-                onLongPress = onOpenSettings,
+                onLongPress = { onOpenSettings() },
                 onDoubleTap = { if (preferences.doubleTapLockEnabled) onTriggerLock() }
             )
         }

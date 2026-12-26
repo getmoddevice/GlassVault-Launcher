@@ -208,7 +208,7 @@ private fun GlassIconGlyph(
     packageName: String,
     iconBitmap: ImageBitmap?,
     override: AppOverride?,
-    glyphTint: Long,
+    glyphTint: Int,
     size: Dp
 ) {
     val disguise = override?.disguisePreset ?: DisguisePreset.NONE

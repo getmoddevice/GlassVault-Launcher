@@ -206,7 +206,7 @@ class MediaVaultRepository(
         data.flush()
     }
 
-    private fun importStreamingArchive(input: InputStream, passphrase: String, decoy: Boolean): Int {
+    private suspend fun importStreamingArchive(input: InputStream, passphrase: String, decoy: Boolean): Int {
         val key = crypto.getOrCreateKeystoreSecretKey()
         val createdFiles = mutableListOf<File>()
         var indexed = false
@@ -267,7 +267,7 @@ class MediaVaultRepository(
         }
     }
 
-    private fun importLegacyArchive(input: InputStream, passphrase: String, decoy: Boolean): Int {
+    private suspend fun importLegacyArchive(input: InputStream, passphrase: String, decoy: Boolean): Int {
         val plaintext = ByteArrayOutputStream()
         crypto.unpackPortableVaultStream(input, plaintext, passphrase)
         val items = JSONObject(String(plaintext.toByteArray(), StandardCharsets.UTF_8)).getJSONArray("items")
