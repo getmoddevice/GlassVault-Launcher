@@ -13,4 +13,9 @@ class SmokeLaunchInstrumentedTest {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("com.getmoddevice.glassvaultlauncher", appContext.packageName)
     }
+
+    @Test
+    fun deliberatelyFailsForGateProof() {
+        assertEquals("gate must catch this failure", "gate-must-fail", "reachable-result")
+    }
 }
