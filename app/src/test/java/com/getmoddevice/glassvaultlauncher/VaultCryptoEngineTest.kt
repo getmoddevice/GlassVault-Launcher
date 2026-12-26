@@ -1,9 +1,13 @@
 package com.getmoddevice.glassvaultlauncher
 
 import com.getmoddevice.glassvaultlauncher.data.crypto.VaultCryptoEngine
+import com.getmoddevice.glassvaultlauncher.data.repository.VaultArchivePayloadCodec
+import com.getmoddevice.glassvaultlauncher.data.repository.VaultArchiveRecord
+import com.getmoddevice.glassvaultlauncher.data.repository.decodeLegacyVaultArchive
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
+import java.util.Base64
 import javax.crypto.KeyGenerator
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -104,19 +108,46 @@ class VaultCryptoEngineTest {
     }
 
     @Test
-    fun portableStreamReaderSupportsBothV2AndLegacyV1Containers() {
-        val payload = """
-            {"items":[{"id":"legacy-id","name":"camera.jpg","mime":"image/jpeg","addedAt":1700000000000,"exifStripped":true,"dataB64":"AQIDBA=="}]}
-        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+    fun portableArchiveV1JsonBase64ImportAndGvp2RoundTripAndTamperRejection() {
         val pass = "strong-test-passphrase-123"
+        val legacyMedia = byteArrayOf(1, 3, 5, 7, 9, 11)
+        val legacyJson = """
+            {"items":[{"id":"11111111-2222-3333-4444-555555555555","name":"camera.jpg","mime":"image/jpeg","addedAt":1700000000000,"exifStripped":true,"dataB64":"${Base64.getEncoder().encodeToString(legacyMedia)}"}]}
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+        val legacyBlob = crypto.packPortableVaultBlob(legacyJson, pass)
+        val legacyPlaintext = ByteArrayOutputStream()
+        crypto.unpackPortableVaultStream(ByteArrayInputStream(legacyBlob), legacyPlaintext, pass)
+        val importedLegacyItems = decodeLegacyVaultArchive(legacyPlaintext.toByteArray())
+        assertEquals(1, importedLegacyItems.size)
+        assertEquals("camera.jpg", importedLegacyItems.single().name)
+        assertEquals("image/jpeg", importedLegacyItems.single().mime)
+        assertEquals(1700000000000L, importedLegacyItems.single().addedAt)
+        assertTrue(importedLegacyItems.single().exifStripped)
+        assertArrayEquals(legacyMedia, importedLegacyItems.single().bytes)
 
-        // V2 streaming container
+        val media = ByteArray(90_000) { index -> (index % 239).toByte() }
+        val record = VaultArchiveRecord(
+            name = "streamed-video.mp4",
+            mime = "video/mp4",
+            addedAt = 1700000001000L,
+            exifStripped = false,
+            size = media.size.toLong()
+        )
+        val archivePayload = ByteArrayOutputStream().apply {
+            VaultArchivePayloadCodec.writeMetadata(this, listOf(record))
+            write(media)
+        }.toByteArray()
+
         val v2Out = ByteArrayOutputStream()
-        crypto.packPortableVaultStream(ByteArrayInputStream(payload), v2Out, pass)
+        crypto.packPortableVaultStream(ByteArrayInputStream(archivePayload), v2Out, pass)
         val v2Archive = v2Out.toByteArray()
-        val v2Decrypted = ByteArrayOutputStream()
-        crypto.unpackPortableVaultStream(ByteArrayInputStream(v2Archive), v2Decrypted, pass)
-        assertArrayEquals(payload, v2Decrypted.toByteArray())
+        val v2Plaintext = ByteArrayOutputStream()
+        crypto.unpackPortableVaultStream(ByteArrayInputStream(v2Archive), v2Plaintext, pass)
+        val payloadInput = ByteArrayInputStream(v2Plaintext.toByteArray())
+        val importedRecords = VaultArchivePayloadCodec.readMetadata(payloadInput)
+        assertEquals(listOf(record), importedRecords)
+        assertArrayEquals(media, payloadInput.readBytes())
+
         assertTrue(
             runCatching {
                 crypto.unpackPortableVaultStream(
@@ -132,11 +163,5 @@ class VaultCryptoEngineTest {
                 crypto.unpackPortableVaultStream(ByteArrayInputStream(tamperedV2), ByteArrayOutputStream(), pass)
             }.isFailure
         )
-
-        // Legacy V1 blob read via streaming API
-        val v1Blob = crypto.packPortableVaultBlob(payload, pass)
-        val v1Decrypted = ByteArrayOutputStream()
-        crypto.unpackPortableVaultStream(ByteArrayInputStream(v1Blob), v1Decrypted, pass)
-        assertArrayEquals(payload, v1Decrypted.toByteArray())
     }
 }

@@ -13,7 +13,6 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
-import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.File
 import java.io.FileOutputStream
@@ -153,7 +152,6 @@ class MediaVaultRepository(
             runCatching {
                 require(passphrase.length >= 4) { "Passphrase must be at least 4 characters" }
                 val items = listMediaItems(decoy).filter { mediaFile(it.id, decoy).isFile }
-                require(items.size <= MAX_ARCHIVE_ITEMS) { "Too many media items to export" }
                 val destination = context.contentResolver.openOutputStream(destUri)
                     ?: error("Cannot write destination .vault file")
                 destination.use { output ->
@@ -186,24 +184,23 @@ class MediaVaultRepository(
         }
 
     private fun writeArchiveStream(output: OutputStream, items: List<VaultMediaItem>, decoy: Boolean) {
-        val data = DataOutputStream(output)
-        data.write(STREAM_ARCHIVE_MAGIC.toByteArray(StandardCharsets.US_ASCII))
-        data.writeInt(STREAM_ARCHIVE_VERSION)
-        data.writeInt(items.size)
-        items.forEach { item ->
-            data.writeArchiveString(item.originalName)
-            data.writeArchiveString(item.mimeType)
-            data.writeLong(item.addedAtEpochMs)
-            data.writeBoolean(item.exifStripped)
-            data.writeLong(item.sizeBytes)
+        val records = items.map { item ->
+            VaultArchiveRecord(
+                name = item.originalName,
+                mime = item.mimeType,
+                addedAt = item.addedAtEpochMs,
+                exifStripped = item.exifStripped,
+                size = item.sizeBytes
+            )
         }
+        VaultArchivePayloadCodec.writeMetadata(output, records)
         items.forEach { item ->
             val copied = mediaFile(item.id, decoy).inputStream().buffered().use { encrypted ->
-                decryptStoredMedia(encrypted, data, crypto.getOrCreateKeystoreSecretKey())
+                decryptStoredMedia(encrypted, output, crypto.getOrCreateKeystoreSecretKey())
             }
             check(copied == item.sizeBytes) { "Vault media size does not match its index" }
         }
-        data.flush()
+        output.flush()
     }
 
     private suspend fun importStreamingArchive(input: InputStream, passphrase: String, decoy: Boolean): Int {
@@ -215,22 +212,7 @@ class MediaVaultRepository(
                 producer = { decrypted -> crypto.unpackPortableVaultStream(input, decrypted, passphrase) },
                 consumer = { plaintext ->
                     val data = DataInputStream(plaintext)
-                    val magic = ByteArray(4).also(data::readFully)
-                    require(String(magic, StandardCharsets.US_ASCII) == STREAM_ARCHIVE_MAGIC) {
-                        "Unsupported streaming archive payload"
-                    }
-                    require(data.readInt() == STREAM_ARCHIVE_VERSION) { "Unsupported archive payload version" }
-                    val count = data.readInt()
-                    require(count in 0..MAX_ARCHIVE_ITEMS) { "Invalid archive item count" }
-                    val metadata = List(count) {
-                        ArchiveItem(
-                            name = data.readArchiveString(),
-                            mime = data.readArchiveString(),
-                            addedAt = data.readLong(),
-                            exifStripped = data.readBoolean(),
-                            size = data.readLong().also { require(it >= 0) { "Invalid media size" } }
-                        )
-                    }
+                    val metadata = VaultArchivePayloadCodec.readMetadata(data)
                     val directory = vaultDir(decoy)
                     metadata.forEach { item ->
                         val id = UUID.randomUUID().toString()
@@ -270,33 +252,41 @@ class MediaVaultRepository(
     private suspend fun importLegacyArchive(input: InputStream, passphrase: String, decoy: Boolean): Int {
         val plaintext = ByteArrayOutputStream()
         crypto.unpackPortableVaultStream(input, plaintext, passphrase)
-        val items = JSONObject(String(plaintext.toByteArray(), StandardCharsets.UTF_8)).getJSONArray("items")
+        val legacyPlaintext = plaintext.toByteArray()
+        val items = try {
+            decodeLegacyVaultArchive(legacyPlaintext)
+        } finally {
+            legacyPlaintext.fill(0)
+            plaintext.reset()
+        }
         val key = crypto.getOrCreateKeystoreSecretKey()
         val createdFiles = mutableListOf<File>()
         var indexed = false
         try {
             val existing = listMediaItems(decoy).toMutableList()
-            for (index in 0 until items.length()) {
-                val obj = items.getJSONObject(index)
-                val bytes = java.util.Base64.getDecoder().decode(obj.getString("dataB64"))
+            items.forEach { item ->
                 val id = UUID.randomUUID().toString()
                 val file = mediaFile(id, decoy)
                 createdFiles += file
-                file.outputStream().use { encrypted ->
-                    crypto.encryptStream(ByteArrayInputStream(bytes), encrypted, key)
+                try {
+                    file.outputStream().use { encrypted ->
+                        crypto.encryptStream(ByteArrayInputStream(item.bytes), encrypted, key)
+                    }
+                } finally {
+                    item.bytes.fill(0)
                 }
                 existing += VaultMediaItem(
                     id = id,
-                    originalName = obj.getString("name"),
-                    mimeType = obj.getString("mime"),
-                    sizeBytes = bytes.size.toLong(),
-                    addedAtEpochMs = obj.optLong("addedAt", System.currentTimeMillis()),
-                    exifStripped = obj.optBoolean("exifStripped", true)
+                    originalName = item.name,
+                    mimeType = item.mime,
+                    sizeBytes = item.bytes.size.toLong(),
+                    addedAtEpochMs = item.addedAt,
+                    exifStripped = item.exifStripped
                 )
             }
             saveIndex(existing, decoy)
             indexed = true
-            return items.length()
+            return items.size
         } finally {
             if (!indexed) createdFiles.forEach { it.delete() }
         }
@@ -360,14 +350,6 @@ class MediaVaultRepository(
         producerTask.get()
         return result
     }
-
-    private data class ArchiveItem(
-        val name: String,
-        val mime: String,
-        val addedAt: Long,
-        val exifStripped: Boolean,
-        val size: Long
-    )
 
     private class ExactLengthInputStream(input: InputStream, length: Long) : InputStream() {
         private val source = input
@@ -485,25 +467,7 @@ class MediaVaultRepository(
     }
 
     private companion object {
-        const val STREAM_ARCHIVE_MAGIC = "GVM2"
         const val PORTABLE_STREAM_MAGIC = "GVP2"
         const val STREAM_MEDIA_MAGIC = "GVS2"
-        const val STREAM_ARCHIVE_VERSION = 2
-        const val MAX_ARCHIVE_ITEMS = 10_000
     }
 }
-
-private fun DataOutputStream.writeArchiveString(value: String) {
-    val bytes = value.toByteArray(StandardCharsets.UTF_8)
-    require(bytes.size <= MAX_ARCHIVE_STRING_BYTES) { "Archive metadata field is too large" }
-    writeInt(bytes.size)
-    write(bytes)
-}
-
-private fun DataInputStream.readArchiveString(): String {
-    val length = readInt()
-    require(length in 0..MAX_ARCHIVE_STRING_BYTES) { "Invalid archive metadata field length" }
-    return String(ByteArray(length).also { readFully(it) }, StandardCharsets.UTF_8)
-}
-
-private const val MAX_ARCHIVE_STRING_BYTES = 4_096
