@@ -1,5 +1,7 @@
 package com.getmoddevice.glassvaultlauncher.domain.model
 
+import kotlinx.serialization.Serializable
+
 enum class IconPackStyle(val id: String) {
     VIVID_GLASS("vivid_glass"),
     OBSIDIAN_MONO("obsidian_mono"),
@@ -70,11 +72,20 @@ enum class DrawerLayoutMode(val id: String) {
     HORIZONTAL("horizontal")
 }
 
+@Serializable
 data class DockSlot(
     val role: String,
     val packageName: String? = null
 )
 
+@Serializable
+data class AppFolder(
+    val id: String,
+    val name: String,
+    val packageNames: List<String> = emptyList()
+)
+
+@Serializable
 data class AppOverride(
     val packageName: String,
     val customLabel: String = "",
@@ -100,6 +111,7 @@ data class AppFilterConfig(
     val scaleFactor: Float = 0.86f
 )
 
+@Serializable
 data class VaultMediaItem(
     val id: String,
     val originalName: String,
@@ -109,6 +121,7 @@ data class VaultMediaItem(
     val exifStripped: Boolean
 )
 
+@Serializable
 data class IntruderLogEntry(
     val id: String,
     val timestampEpochMs: Long,
@@ -117,9 +130,9 @@ data class IntruderLogEntry(
 )
 
 data class ControlTilesState(
-    val wifiEnabled: Boolean = true,
+    val wifiEnabled: Boolean = false,
     val bluetoothEnabled: Boolean = false,
-    val mobileDataEnabled: Boolean = true,
+    val mobileDataEnabled: Boolean = false,
     val flashlightEnabled: Boolean = false,
     val dndEnabled: Boolean = false,
     val autoRotateEnabled: Boolean = true,
@@ -132,17 +145,47 @@ data class ControlTilesState(
 data class VaultSecurityState(
     val isConfigured: Boolean = false,
     val isUnlocked: Boolean = false,
+    val isDecoyMode: Boolean = false,
     val failedAttempts: Int = 0,
     val cooldownUntilEpochMs: Long = 0L,
     val biometricAvailable: Boolean = false,
     val hasPin: Boolean = false,
     val hasPattern: Boolean = false,
+    val hasDecoyPin: Boolean = false,
     val recoveryKeyLast4: String = "",
     val localContactHint: String = "",
     val flagSecureEnabled: Boolean = true,
     val recentsBlurEnabled: Boolean = true,
     val flipToLockEnabled: Boolean = true,
     val intruderSelfieOptIn: Boolean = false
+)
+
+@Serializable
+data class LauncherBackupPayload(
+    val version: Int = 2,
+    val exportedAtEpochMs: Long = 0L,
+    val iconPackId: String = IconPackStyle.VIVID_GLASS.id,
+    val parallaxTiltEnabled: Boolean = true,
+    val controlCenterThemeId: String = ControlCenterTheme.AURORA_CYAN.id,
+    val customAccentHex: Long = 0xFF38BDF8L,
+    val controlCenterLayoutId: String = ControlCenterLayout.COMPACT_GRID.id,
+    val homeMeshId: String = MeshPreset.AURORA_MESH.id,
+    val lockMeshId: String = MeshPreset.SUNSET_SILK.id,
+    val homeBlurRadius: Float = 10f,
+    val lockBlurRadius: Float = 16f,
+    val clockStyleId: String = ClockStyle.GLASS_STACKED.id,
+    val lockAnimationId: String = LockAnimationStyle.CRT_OFF.id,
+    val reducedMotion: Boolean = false,
+    val themeModeId: String = ThemeMode.DARK_GLASS.id,
+    val languageCode: String = AppLanguage.SYSTEM.code,
+    val drawerLayoutId: String = DrawerLayoutMode.VERTICAL.id,
+    val doubleTapLockEnabled: Boolean = true,
+    val dockSlots: List<DockSlot> = emptyList(),
+    val homeApps: List<String> = emptyList(),
+    val homeWidgets: List<String> = emptyList(),
+    val folders: List<AppFolder> = emptyList(),
+    val hiddenPackages: List<String> = emptyList(),
+    val appOverrides: List<AppOverride> = emptyList()
 )
 
 data class LauncherPreferences(
@@ -163,13 +206,18 @@ data class LauncherPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK_GLASS,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val drawerLayoutMode: DrawerLayoutMode = DrawerLayoutMode.VERTICAL,
+    val doubleTapLockEnabled: Boolean = true,
+    val onboardingCompleted: Boolean = false,
     val dockSlots: List<DockSlot> = listOf(
         DockSlot("dialer"),
         DockSlot("messages"),
         DockSlot("browser"),
         DockSlot("camera")
     ),
+    val homeApps: List<String> = emptyList(),
     val homeWidgets: List<String> = emptyList(),
+    val folders: List<AppFolder> = emptyList(),
+    val recentPackages: List<String> = emptyList(),
     val hiddenPackages: Set<String> = emptySet(),
     val appOverrides: Map<String, AppOverride> = emptyMap()
 )

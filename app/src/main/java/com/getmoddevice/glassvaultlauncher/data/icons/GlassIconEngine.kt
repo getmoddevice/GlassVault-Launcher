@@ -87,11 +87,7 @@ object GlassIconEngine {
         return abs(hash % 360).toFloat()
     }
 
-    fun computePalette(
-        hue: Float,
-        style: IconPackStyle,
-        isDarkSurface: Boolean = true
-    ): GlassIconPalette {
+    fun computePalette(hue: Float, style: IconPackStyle, isDarkSurface: Boolean = true): GlassIconPalette {
         val normalizedHue = ((hue % 360f) + 360f) % 360f
         return when (style) {
             IconPackStyle.VIVID_GLASS -> {
@@ -187,9 +183,10 @@ object GlassIconEngine {
 
     private const val WHITE_ARGB: Int = 0xFFFFFFFF.toInt()
 
-    private fun argb(alpha: Int, red: Int, green: Int, blue: Int): Int =
-        ((alpha.coerceIn(0, 255) shl 24) or
+    private fun argb(alpha: Int, red: Int, green: Int, blue: Int): Int = (
+        (alpha.coerceIn(0, 255) shl 24) or
             (red.coerceIn(0, 255) shl 16) or
             (green.coerceIn(0, 255) shl 8) or
-            blue.coerceIn(0, 255))
+            blue.coerceIn(0, 255)
+        )
 }

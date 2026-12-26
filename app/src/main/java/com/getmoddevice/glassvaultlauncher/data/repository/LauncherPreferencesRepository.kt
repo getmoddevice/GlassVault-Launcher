@@ -1,6 +1,7 @@
 package com.getmoddevice.glassvaultlauncher.data.repository
 
 import android.content.Context
+import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -11,30 +12,45 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.getmoddevice.glassvaultlauncher.data.crypto.VaultCryptoEngine
+import com.getmoddevice.glassvaultlauncher.domain.model.AppFolder
 import com.getmoddevice.glassvaultlauncher.domain.model.AppLanguage
-import com.getmoddevice.glassvaultlauncher.domain.model.DockSlot
-import com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode
 import com.getmoddevice.glassvaultlauncher.domain.model.AppOverride
 import com.getmoddevice.glassvaultlauncher.domain.model.ClockStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterLayout
 import com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme
 import com.getmoddevice.glassvaultlauncher.domain.model.DisguisePreset
+import com.getmoddevice.glassvaultlauncher.domain.model.DockSlot
+import com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode
 import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
+import com.getmoddevice.glassvaultlauncher.domain.model.LauncherBackupPayload
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
 import com.getmoddevice.glassvaultlauncher.domain.model.LockAnimationStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.MeshPreset
 import com.getmoddevice.glassvaultlauncher.domain.model.ThemeMode
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.json.JSONArray
-import org.json.JSONObject
 
 private val Context.glassVaultDataStore: DataStore<Preferences> by preferencesDataStore(name = "glassvault_prefs")
 
-class LauncherPreferencesRepository(private val context: Context) {
-
+class LauncherPreferencesRepository(
+    private val context: Context,
+    private val crypto: VaultCryptoEngine = VaultCryptoEngine()
+) {
     private val store = context.glassVaultDataStore
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     val preferencesFlow: Flow<LauncherPreferences> = store.data.map { prefs ->
         LauncherPreferences(
@@ -55,8 +71,13 @@ class LauncherPreferencesRepository(private val context: Context) {
             themeMode = enumById(prefs[KEY_THEME_MODE], ThemeMode.DARK_GLASS) { it.id },
             language = enumById(prefs[KEY_LANGUAGE], AppLanguage.SYSTEM) { it.code },
             drawerLayoutMode = enumById(prefs[KEY_DRAWER_LAYOUT], DrawerLayoutMode.VERTICAL) { it.id },
+            doubleTapLockEnabled = prefs[KEY_DOUBLE_TAP_LOCK] ?: true,
+            onboardingCompleted = prefs[KEY_ONBOARDING_DONE] ?: false,
             dockSlots = decodeDockSlots(prefs[KEY_DOCK_SLOTS_JSON]),
+            homeApps = decodeStringList(prefs[KEY_HOME_APPS_JSON]),
             homeWidgets = decodeStringList(prefs[KEY_HOME_WIDGETS_JSON]),
+            folders = decodeFolders(prefs[KEY_FOLDERS_JSON]),
+            recentPackages = decodeStringList(prefs[KEY_RECENT_PACKAGES_JSON]),
             hiddenPackages = prefs[KEY_HIDDEN_PACKAGES] ?: emptySet(),
             appOverrides = decodeOverrides(prefs[KEY_APP_OVERRIDES_JSON])
         )
@@ -68,6 +89,7 @@ class LauncherPreferencesRepository(private val context: Context) {
         VaultPersistedMeta(
             pinHash = prefs[KEY_VAULT_PIN_HASH],
             patternHash = prefs[KEY_VAULT_PATTERN_HASH],
+            decoyPinHash = prefs[KEY_VAULT_DECOY_PIN_HASH],
             recoveryHash = prefs[KEY_VAULT_RECOVERY_HASH],
             recoveryLast4 = prefs[KEY_VAULT_RECOVERY_LAST4].orEmpty(),
             localContactHint = prefs[KEY_VAULT_CONTACT_HINT].orEmpty(),
@@ -107,8 +129,18 @@ class LauncherPreferencesRepository(private val context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[KEY_THEME_MODE] = mode.id }
     suspend fun setLanguage(language: AppLanguage) = store.edit { it[KEY_LANGUAGE] = language.code }
     suspend fun setDrawerLayoutMode(mode: DrawerLayoutMode) = store.edit { it[KEY_DRAWER_LAYOUT] = mode.id }
-    suspend fun setDockSlots(slots: List<DockSlot>) = store.edit { it[KEY_DOCK_SLOTS_JSON] = encodeDockSlots(slots) }
-    suspend fun setHomeWidgets(widgets: List<String>) = store.edit { it[KEY_HOME_WIDGETS_JSON] = encodeStringList(widgets) }
+    suspend fun setDoubleTapLockEnabled(enabled: Boolean) = store.edit { it[KEY_DOUBLE_TAP_LOCK] = enabled }
+    suspend fun setOnboardingCompleted(done: Boolean) = store.edit { it[KEY_ONBOARDING_DONE] = done }
+    suspend fun setDockSlots(slots: List<DockSlot>) =
+        store.edit { it[KEY_DOCK_SLOTS_JSON] = json.encodeToString(slots) }
+    suspend fun setHomeApps(packages: List<String>) =
+        store.edit { it[KEY_HOME_APPS_JSON] = json.encodeToString(packages.distinct()) }
+    suspend fun setHomeWidgets(widgets: List<String>) =
+        store.edit { it[KEY_HOME_WIDGETS_JSON] = json.encodeToString(widgets) }
+    suspend fun setFolders(folders: List<AppFolder>) =
+        store.edit { it[KEY_FOLDERS_JSON] = json.encodeToString(folders) }
+    suspend fun setRecentPackages(recent: List<String>) =
+        store.edit { it[KEY_RECENT_PACKAGES_JSON] = json.encodeToString(recent.take(12)) }
     suspend fun setCustomAppFilterXml(xml: String) = store.edit { it[KEY_CUSTOM_APPFILTER_XML] = xml }
 
     suspend fun setPackageHidden(packageName: String, hidden: Boolean) {
@@ -129,7 +161,7 @@ class LauncherPreferencesRepository(private val context: Context) {
             } else {
                 current[override.packageName] = override
             }
-            prefs[KEY_APP_OVERRIDES_JSON] = encodeOverrides(current)
+            prefs[KEY_APP_OVERRIDES_JSON] = json.encodeToString(current.values.toList())
         }
     }
 
@@ -137,19 +169,21 @@ class LauncherPreferencesRepository(private val context: Context) {
         store.edit { prefs ->
             val current = decodeOverrides(prefs[KEY_APP_OVERRIDES_JSON]).toMutableMap()
             current.remove(packageName)
-            prefs[KEY_APP_OVERRIDES_JSON] = encodeOverrides(current)
+            prefs[KEY_APP_OVERRIDES_JSON] = json.encodeToString(current.values.toList())
         }
     }
 
     suspend fun saveVaultCredentials(
         pinHash: String? = null,
         patternHash: String? = null,
+        decoyPinHash: String? = null,
         recoveryHash: String? = null,
         recoveryLast4: String? = null
     ) {
         store.edit { prefs ->
             if (pinHash != null) prefs[KEY_VAULT_PIN_HASH] = pinHash
             if (patternHash != null) prefs[KEY_VAULT_PATTERN_HASH] = patternHash
+            if (decoyPinHash != null) prefs[KEY_VAULT_DECOY_PIN_HASH] = decoyPinHash
             if (recoveryHash != null) prefs[KEY_VAULT_RECOVERY_HASH] = recoveryHash
             if (recoveryLast4 != null) prefs[KEY_VAULT_RECOVERY_LAST4] = recoveryLast4
         }
@@ -188,6 +222,84 @@ class LauncherPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun exportEncryptedBackup(destUri: Uri, passphrase: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(passphrase.length >= 8) { "Passphrase must be at least 8 characters" }
+            val prefs = getSnapshot()
+            val payload = LauncherBackupPayload(
+                version = 2,
+                exportedAtEpochMs = System.currentTimeMillis(),
+                iconPackId = prefs.iconPackStyle.id,
+                parallaxTiltEnabled = prefs.parallaxTiltEnabled,
+                controlCenterThemeId = prefs.controlCenterTheme.id,
+                customAccentHex = prefs.customAccentHex,
+                controlCenterLayoutId = prefs.controlCenterLayout.id,
+                homeMeshId = prefs.homeMeshPreset.id,
+                lockMeshId = prefs.lockMeshPreset.id,
+                homeBlurRadius = prefs.homeBlurRadius,
+                lockBlurRadius = prefs.lockBlurRadius,
+                clockStyleId = prefs.clockStyle.id,
+                lockAnimationId = prefs.lockAnimationStyle.id,
+                reducedMotion = prefs.reducedMotion,
+                themeModeId = prefs.themeMode.id,
+                languageCode = prefs.language.code,
+                drawerLayoutId = prefs.drawerLayoutMode.id,
+                doubleTapLockEnabled = prefs.doubleTapLockEnabled,
+                dockSlots = prefs.dockSlots,
+                homeApps = prefs.homeApps,
+                homeWidgets = prefs.homeWidgets,
+                folders = prefs.folders,
+                hiddenPackages = prefs.hiddenPackages.toList(),
+                appOverrides = prefs.appOverrides.values.toList()
+            )
+            val bytes = json.encodeToString(payload).toByteArray(StandardCharsets.UTF_8)
+            context.contentResolver.openOutputStream(destUri)?.use { out ->
+                crypto.packPortableVaultStream(ByteArrayInputStream(bytes), out, passphrase)
+                Unit
+            } ?: error("Cannot write backup destination")
+        }
+    }
+
+    suspend fun importEncryptedBackup(sourceUri: Uri, passphrase: String): Result<LauncherBackupPayload> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val out = ByteArrayOutputStream()
+                context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                    crypto.unpackPortableVaultStream(input, out, passphrase)
+                } ?: error("Cannot read backup file")
+                val payload = json.decodeFromString<LauncherBackupPayload>(
+                    out.toString(StandardCharsets.UTF_8.name())
+                )
+                store.edit { p ->
+                    p[KEY_ICON_PACK] = payload.iconPackId
+                    p[KEY_PARALLAX_TILT] = payload.parallaxTiltEnabled
+                    p[KEY_CC_THEME] = payload.controlCenterThemeId
+                    p[KEY_CUSTOM_ACCENT] = payload.customAccentHex
+                    p[KEY_CC_LAYOUT] = payload.controlCenterLayoutId
+                    p[KEY_HOME_MESH] = payload.homeMeshId
+                    p[KEY_LOCK_MESH] = payload.lockMeshId
+                    p[KEY_HOME_BLUR] = payload.homeBlurRadius.coerceIn(0f, 32f)
+                    p[KEY_LOCK_BLUR] = payload.lockBlurRadius.coerceIn(0f, 32f)
+                    p[KEY_CLOCK_STYLE] = payload.clockStyleId
+                    p[KEY_LOCK_ANIM] = payload.lockAnimationId
+                    p[KEY_REDUCED_MOTION] = payload.reducedMotion
+                    p[KEY_THEME_MODE] = payload.themeModeId
+                    p[KEY_LANGUAGE] = payload.languageCode
+                    p[KEY_DRAWER_LAYOUT] = payload.drawerLayoutId
+                    p[KEY_DOUBLE_TAP_LOCK] = payload.doubleTapLockEnabled
+                    if (payload.dockSlots.isNotEmpty()) {
+                        p[KEY_DOCK_SLOTS_JSON] = json.encodeToString(payload.dockSlots)
+                    }
+                    p[KEY_HOME_APPS_JSON] = json.encodeToString(payload.homeApps.distinct())
+                    p[KEY_HOME_WIDGETS_JSON] = json.encodeToString(payload.homeWidgets)
+                    p[KEY_FOLDERS_JSON] = json.encodeToString(payload.folders)
+                    p[KEY_HIDDEN_PACKAGES] = payload.hiddenPackages.toSet()
+                    p[KEY_APP_OVERRIDES_JSON] = json.encodeToString(payload.appOverrides)
+                }
+                payload
+            }
+        }
+
     suspend fun getSnapshot(): LauncherPreferences = preferencesFlow.first()
 
     private inline fun <reified T : Enum<T>> enumById(
@@ -199,75 +311,60 @@ class LauncherPreferencesRepository(private val context: Context) {
     private fun decodeOverrides(raw: String?): Map<String, AppOverride> {
         if (raw.isNullOrBlank()) return emptyMap()
         return runCatching {
-            val array = JSONArray(raw)
-            val result = LinkedHashMap<String, AppOverride>()
-            for (i in 0 until array.length()) {
-                val obj = array.getJSONObject(i)
-                val pkg = obj.optString("pkg")
-                if (pkg.isBlank()) continue
-                val hueVal = if (obj.has("hue") && !obj.isNull("hue")) obj.getDouble("hue").toFloat() else null
-                val disguise = enumById(obj.optString("disguise"), DisguisePreset.NONE) { it.id }
-                val packStr = obj.optString("pack")
-                val pack = if (packStr.isBlank()) null else enumById(packStr, IconPackStyle.VIVID_GLASS) { it.id }
-                result[pkg] = AppOverride(
-                    packageName = pkg,
-                    customLabel = obj.optString("label"),
-                    customHue = hueVal,
-                    disguisePreset = disguise,
-                    overridePack = pack
-                )
-            }
-            result
-        }.getOrDefault(emptyMap())
-    }
-
-    private fun encodeOverrides(map: Map<String, AppOverride>): String {
-        val array = JSONArray()
-        map.values.forEach { item ->
-            val obj = JSONObject().apply {
-                put("pkg", item.packageName)
-                put("label", item.customLabel)
-                if (item.customHue != null) put("hue", item.customHue.toDouble())
-                put("disguise", item.disguisePreset.id)
-                if (item.overridePack != null) put("pack", item.overridePack.id)
-            }
-            array.put(obj)
+            json.decodeFromString<List<AppOverride>>(raw).associateBy { it.packageName }
+        }.getOrElse {
+            // Backward compatibility with v1.0.0 manual JSON keys (`pkg`, `label`, `hue`, `disguise`, `pack`)
+            runCatching {
+                val array = JSONArray(raw)
+                val result = LinkedHashMap<String, AppOverride>()
+                for (i in 0 until array.length()) {
+                    val obj = array.getJSONObject(i)
+                    val pkg = obj.optString("pkg")
+                    if (pkg.isBlank()) continue
+                    val hueVal = if (obj.has("hue") && !obj.isNull("hue")) obj.getDouble("hue").toFloat() else null
+                    val disguise = enumById(obj.optString("disguise"), DisguisePreset.NONE) { it.id }
+                    val packStr = obj.optString("pack")
+                    val pack = if (packStr.isBlank()) null else enumById(packStr, IconPackStyle.VIVID_GLASS) { it.id }
+                    result[pkg] = AppOverride(pkg, obj.optString("label"), hueVal, disguise, pack)
+                }
+                result
+            }.getOrDefault(emptyMap())
         }
-        return array.toString()
     }
-
 
     private fun decodeDockSlots(raw: String?): List<DockSlot> {
         val defaults = listOf(DockSlot("dialer"), DockSlot("messages"), DockSlot("browser"), DockSlot("camera"))
         if (raw.isNullOrBlank()) return defaults
         return runCatching {
-            val arr = JSONArray(raw)
-            val out = mutableListOf<DockSlot>()
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                out += DockSlot(obj.optString("role"), obj.optString("pkg").ifBlank { null })
-            }
-            if (out.size == 4) out else defaults
-        }.getOrDefault(defaults)
+            json.decodeFromString<List<DockSlot>>(raw).takeIf { it.size == 4 } ?: defaults
+        }.getOrElse {
+            runCatching {
+                val arr = JSONArray(raw)
+                val out = mutableListOf<DockSlot>()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    out += DockSlot(obj.optString("role"), obj.optString("pkg").ifBlank { null })
+                }
+                if (out.size == 4) out else defaults
+            }.getOrDefault(defaults)
+        }
     }
 
-    private fun encodeDockSlots(slots: List<DockSlot>): String {
-        val arr = JSONArray()
-        slots.forEach { s -> arr.put(JSONObject().apply { put("role", s.role); put("pkg", s.packageName ?: "") }) }
-        return arr.toString()
+    private fun decodeFolders(raw: String?): List<AppFolder> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching { json.decodeFromString<List<AppFolder>>(raw) }.getOrDefault(emptyList())
     }
 
     private fun decodeStringList(raw: String?): List<String> {
         if (raw.isNullOrBlank()) return emptyList()
-        return runCatching {
-            val arr = JSONArray(raw)
-            List(arr.length()) { i -> arr.optString(i) }.filter { it.isNotBlank() }
-        }.getOrDefault(emptyList())
+        return runCatching { json.decodeFromString<List<String>>(raw) }.getOrElse {
+            runCatching {
+                val arr = JSONArray(raw)
+                List(arr.length()) { i -> arr.optString(i) }.filter { it.isNotBlank() }
+            }.getOrDefault(emptyList())
+        }
     }
 
-    private fun encodeStringList(items: List<String>): String {
-        val arr = JSONArray(); items.forEach { arr.put(it) }; return arr.toString()
-    }
     companion object {
         private val KEY_ICON_PACK = stringPreferencesKey("icon_pack_style")
         private val KEY_PARALLAX_TILT = booleanPreferencesKey("parallax_tilt")
@@ -286,14 +383,20 @@ class LauncherPreferencesRepository(private val context: Context) {
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_LANGUAGE = stringPreferencesKey("language")
         private val KEY_DRAWER_LAYOUT = stringPreferencesKey("drawer_layout")
+        private val KEY_DOUBLE_TAP_LOCK = booleanPreferencesKey("double_tap_lock")
+        private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         private val KEY_DOCK_SLOTS_JSON = stringPreferencesKey("dock_slots_json")
+        private val KEY_HOME_APPS_JSON = stringPreferencesKey("home_apps_json")
         private val KEY_HOME_WIDGETS_JSON = stringPreferencesKey("home_widgets_json")
+        private val KEY_FOLDERS_JSON = stringPreferencesKey("folders_json")
+        private val KEY_RECENT_PACKAGES_JSON = stringPreferencesKey("recent_packages_json")
         private val KEY_HIDDEN_PACKAGES = stringSetPreferencesKey("hidden_packages")
         private val KEY_APP_OVERRIDES_JSON = stringPreferencesKey("app_overrides_json")
         private val KEY_CUSTOM_APPFILTER_XML = stringPreferencesKey("custom_appfilter_xml")
 
         private val KEY_VAULT_PIN_HASH = stringPreferencesKey("vault_pin_hash")
         private val KEY_VAULT_PATTERN_HASH = stringPreferencesKey("vault_pattern_hash")
+        private val KEY_VAULT_DECOY_PIN_HASH = stringPreferencesKey("vault_decoy_pin_hash")
         private val KEY_VAULT_RECOVERY_HASH = stringPreferencesKey("vault_recovery_hash")
         private val KEY_VAULT_RECOVERY_LAST4 = stringPreferencesKey("vault_recovery_last4")
         private val KEY_VAULT_CONTACT_HINT = stringPreferencesKey("vault_contact_hint")
@@ -310,6 +413,7 @@ class LauncherPreferencesRepository(private val context: Context) {
 data class VaultPersistedMeta(
     val pinHash: String? = null,
     val patternHash: String? = null,
+    val decoyPinHash: String? = null,
     val recoveryHash: String? = null,
     val recoveryLast4: String = "",
     val localContactHint: String = "",
