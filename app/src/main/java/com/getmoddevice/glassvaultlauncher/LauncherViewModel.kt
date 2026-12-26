@@ -256,15 +256,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun completeOnboarding() = viewModelScope.launch { prefsRepo.setOnboardingCompleted(true) }
     fun setHomeWidgets(widgets: List<String>) = viewModelScope.launch { prefsRepo.setHomeWidgets(widgets) }
 
-    fun applySystemWallpaper(uriString: String?, lockScreen: Boolean) = viewModelScope.launch {
+    fun applySystemWallpaper(
+        uriString: String?,
+        target: com.getmoddevice.glassvaultlauncher.ui.components.WallpaperApplyTarget
+    ) = viewModelScope.launch {
         if (uriString.isNullOrBlank()) {
             _statusBanner.value = str(R.string.msg_wallpaper_failed)
             return@launch
         }
-        controlMgr.applySystemWallpaper(uriString, lockScreen)
+        controlMgr.applySystemWallpaper(uriString, target)
             .onSuccess { _statusBanner.value = str(R.string.msg_wallpaper_applied) }
             .onFailure { _statusBanner.value = str(R.string.msg_wallpaper_failed) }
     }
+
+    fun isDeviceAdminActive(): Boolean = controlMgr.isDeviceAdminActive()
 
     fun recordAppLaunch(packageName: String) = viewModelScope.launch(Dispatchers.IO) {
         localDb.recordLaunch(packageName)

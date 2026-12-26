@@ -271,10 +271,11 @@ fun WallpaperBackground(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val builtIn = remember(wallpaperUri) { BuiltInWallpapers.findByUri(wallpaperUri) }
     var decodedBitmap by remember(wallpaperUri) { mutableStateOf<Bitmap?>(null) }
 
     LaunchedEffect(wallpaperUri) {
-        decodedBitmap = if (wallpaperUri.isNullOrBlank()) {
+        decodedBitmap = if (wallpaperUri.isNullOrBlank() || builtIn != null) {
             null
         } else {
             withContext(Dispatchers.IO) {
@@ -308,6 +309,7 @@ fun WallpaperBackground(
 
     WallpaperLayers(
         meshPreset = meshPreset,
+        builtInResId = builtIn?.drawableResId,
         bitmap = decodedBitmap,
         blurModifier = blurMod,
         isDark = isDark,
@@ -318,21 +320,27 @@ fun WallpaperBackground(
 @Composable
 private fun WallpaperLayers(
     meshPreset: MeshPreset,
+    builtInResId: Int?,
     bitmap: Bitmap?,
     blurModifier: Modifier,
     isDark: Boolean,
     modifier: Modifier
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        if (bitmap != null) {
-            Image(
+        when {
+            builtInResId != null -> Image(
+                painter = androidx.compose.ui.res.painterResource(id = builtInResId),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().then(blurModifier)
+            )
+            bitmap != null -> Image(
                 bitmap = bitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().then(blurModifier)
             )
-        } else {
-            WallpaperMesh(meshPreset, blurModifier)
+            else -> WallpaperMesh(meshPreset, blurModifier)
         }
         Box(
             modifier = Modifier

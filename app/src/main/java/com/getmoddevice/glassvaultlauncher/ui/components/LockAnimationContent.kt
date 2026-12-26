@@ -59,7 +59,7 @@ private fun LockHint(accentColor: Color, animationStyle: LockAnimationStyle) {
             Icon(Icons.Rounded.Lock, contentDescription = null, tint = accentColor)
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "${stringResource(R.string.tap_to_lock)} • ${animationStyle.id.uppercase()}",
+                text = "${stringResource(R.string.lock_anim_preview_title)} • ${animationStyle.id.uppercase()}",
                 color = Color.White,
                 fontWeight = FontWeight.SemiBold
             )

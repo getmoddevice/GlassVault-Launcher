@@ -1,9 +1,12 @@
 package com.getmoddevice.glassvaultlauncher.ui.screens
 
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +14,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
@@ -39,10 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.getmoddevice.glassvaultlauncher.R
 import com.getmoddevice.glassvaultlauncher.domain.model.AppFilterConfig
@@ -51,8 +58,12 @@ import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
 import com.getmoddevice.glassvaultlauncher.domain.model.LockAnimationStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.MeshPreset
+import com.getmoddevice.glassvaultlauncher.service.LauncherDeviceAdminReceiver
+import com.getmoddevice.glassvaultlauncher.ui.components.BuiltInWallpaper
+import com.getmoddevice.glassvaultlauncher.ui.components.BuiltInWallpapers
 import com.getmoddevice.glassvaultlauncher.ui.components.ClockWidget
 import com.getmoddevice.glassvaultlauncher.ui.components.GlassAppIcon
+import com.getmoddevice.glassvaultlauncher.ui.components.WallpaperApplyTarget
 import com.getmoddevice.glassvaultlauncher.ui.theme.GlassCard
 
 @Composable
@@ -69,13 +80,14 @@ fun StudioScreen(
     onSelectLockMesh: (MeshPreset) -> Unit,
     onSelectHomeWallpaper: (String?) -> Unit,
     onSelectLockWallpaper: (String?) -> Unit,
-    onApplySystemWallpaper: (String?, Boolean) -> Unit,
+    onApplySystemWallpaper: (String?, WallpaperApplyTarget) -> Unit,
     onHomeBlurChange: (Float) -> Unit,
     onLockBlurChange: (Float) -> Unit,
     onSelectClockStyle: (ClockStyle) -> Unit,
     onSelectLockAnim: (LockAnimationStyle) -> Unit,
     onToggleReducedMotion: (Boolean) -> Unit,
     onPreviewLock: () -> Unit,
+    isDeviceAdminActive: Boolean,
     onSelectCcTheme: (com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme) -> Unit,
     onSelectCustomAccent: (Long) -> Unit,
     onSelectCcLayout: (com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterLayout) -> Unit,
@@ -122,6 +134,25 @@ fun StudioScreen(
             onImportAppFilter = { xmlPicker.launch(arrayOf("text/xml", "application/xml")) }
         )
         ControlCenterSettingsCard(preferences, accentColor, onSelectCcTheme, onSelectCcLayout)
+        BuiltInWallpaperGalleryCard(
+            preferences = preferences,
+            accentColor = accentColor,
+            onApplyInApp = { uri, target ->
+                when (target) {
+                    WallpaperApplyTarget.HOME -> onSelectHomeWallpaper(uri)
+                    WallpaperApplyTarget.LOCK -> onSelectLockWallpaper(uri)
+                    WallpaperApplyTarget.BOTH -> {
+                        onSelectHomeWallpaper(uri)
+                        onSelectLockWallpaper(uri)
+                    }
+                }
+            },
+            onApplySystem = onApplySystemWallpaper,
+            onClearToMesh = {
+                onSelectHomeWallpaper(null)
+                onSelectLockWallpaper(null)
+            }
+        )
         WallpaperConfigCard(
             title = stringResource(R.string.wallpaper_home),
             selectedMesh = preferences.homeMeshPreset,
@@ -141,6 +172,7 @@ fun StudioScreen(
             onBlurChange = onLockBlurChange
         )
         SystemWallpaperActions(preferences, onApplySystemWallpaper)
+        DeviceAdminLockCard(isDeviceAdminActive = isDeviceAdminActive, accentColor = accentColor)
         ClockAndLockSettingsCard(
             preferences,
             accentColor,
@@ -274,21 +306,193 @@ private fun ControlCenterSettingsCard(
 }
 
 @Composable
+private fun BuiltInWallpaperGalleryCard(
+    preferences: LauncherPreferences,
+    accentColor: Color,
+    onApplyInApp: (String, WallpaperApplyTarget) -> Unit,
+    onApplySystem: (String, WallpaperApplyTarget) -> Unit,
+    onClearToMesh: () -> Unit
+) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.45f)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.builtin_wallpapers_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = accentColor
+                )
+                OutlinedButton(
+                    onClick = onClearToMesh,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(stringResource(R.string.wallpaper_use_mesh), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                BuiltInWallpapers.all.forEach { wp ->
+                    BuiltInWallpaperTile(
+                        wallpaper = wp,
+                        isSelectedHome = preferences.homeWallpaperUri == wp.uriString,
+                        isSelectedLock = preferences.lockWallpaperUri == wp.uriString,
+                        accentColor = accentColor,
+                        onApply = { target ->
+                            onApplyInApp(wp.uriString, target)
+                            onApplySystem(wp.uriString, target)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BuiltInWallpaperTile(
+    wallpaper: BuiltInWallpaper,
+    isSelectedHome: Boolean,
+    isSelectedLock: Boolean,
+    accentColor: Color,
+    onApply: (WallpaperApplyTarget) -> Unit
+) {
+    val selected = isSelectedHome || isSelectedLock
+    Column(
+        modifier = Modifier.width(128.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(176.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .border(
+                    width = if (selected) 2.5.dp else 1.dp,
+                    color = if (selected) accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clickable { onApply(WallpaperApplyTarget.BOTH) }
+        ) {
+            Image(
+                painter = painterResource(id = wallpaper.drawableResId),
+                contentDescription = stringResource(wallpaper.titleResId),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Text(
+            text = stringResource(wallpaper.titleResId),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            SmallApplyPill(R.string.wallpaper_apply_home, Modifier.weight(1f)) {
+                onApply(WallpaperApplyTarget.HOME)
+            }
+            SmallApplyPill(R.string.wallpaper_apply_lock, Modifier.weight(1f)) {
+                onApply(WallpaperApplyTarget.LOCK)
+            }
+            SmallApplyPill(R.string.wallpaper_apply_both, Modifier.weight(1f)) {
+                onApply(WallpaperApplyTarget.BOTH)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallApplyPill(labelResId: Int, modifier: Modifier, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+    ) {
+        Text(stringResource(labelResId), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+@Composable
 private fun SystemWallpaperActions(
     preferences: LauncherPreferences,
-    onApplySystemWallpaper: (String?, Boolean) -> Unit
+    onApplySystemWallpaper: (String?, WallpaperApplyTarget) -> Unit
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            enabled = preferences.homeWallpaperUri != null,
-            onClick = { onApplySystemWallpaper(preferences.homeWallpaperUri, false) },
-            modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.apply_system_home_wallpaper)) }
-        Button(
-            enabled = preferences.lockWallpaperUri != null,
-            onClick = { onApplySystemWallpaper(preferences.lockWallpaperUri, true) },
-            modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.apply_system_lock_wallpaper)) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                enabled = preferences.homeWallpaperUri != null,
+                onClick = { onApplySystemWallpaper(preferences.homeWallpaperUri, WallpaperApplyTarget.HOME) },
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(R.string.apply_system_home_wallpaper), maxLines = 1) }
+            Button(
+                enabled = preferences.lockWallpaperUri != null,
+                onClick = { onApplySystemWallpaper(preferences.lockWallpaperUri, WallpaperApplyTarget.LOCK) },
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(R.string.apply_system_lock_wallpaper), maxLines = 1) }
+        }
+        OutlinedButton(
+            enabled = preferences.homeWallpaperUri != null || preferences.lockWallpaperUri != null,
+            onClick = {
+                val uri = preferences.homeWallpaperUri ?: preferences.lockWallpaperUri
+                onApplySystemWallpaper(uri, WallpaperApplyTarget.BOTH)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.apply_system_both_wallpaper)) }
+    }
+}
+
+@Composable
+private fun DeviceAdminLockCard(isDeviceAdminActive: Boolean, accentColor: Color) {
+    val context = LocalContext.current
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.lock_device_admin_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = accentColor
+            )
+            Text(
+                stringResource(R.string.lock_device_admin_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (isDeviceAdminActive) {
+                Text(
+                    stringResource(R.string.lock_admin_active),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accentColor,
+                    fontWeight = FontWeight.SemiBold
+                )
+            } else {
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val admin = ComponentName(context, LauncherDeviceAdminReceiver::class.java)
+                            val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+                                putExtra(
+                                    DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                                    context.getString(R.string.lock_device_admin_desc)
+                                )
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.lock_enable_device_admin))
+                }
+            }
+        }
     }
 }
 

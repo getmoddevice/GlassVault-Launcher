@@ -341,6 +341,12 @@ class SystemControlManager(private val context: Context) {
         }.getOrDefault(false)
     }
 
+    fun isDeviceAdminActive(): Boolean = runCatching {
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+        val admin = ComponentName(context, LauncherDeviceAdminReceiver::class.java)
+        dpm != null && dpm.isAdminActive(admin)
+    }.getOrDefault(false)
+
     fun tryLockDeviceWithAdmin(): Boolean {
         return runCatching {
             val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
@@ -354,16 +360,29 @@ class SystemControlManager(private val context: Context) {
         }.getOrDefault(false)
     }
 
-    suspend fun applySystemWallpaper(uriString: String, lockScreen: Boolean): Result<Unit> = withContext(
-        Dispatchers.IO
-    ) {
+    suspend fun applySystemWallpaper(
+        uriString: String,
+        target: com.getmoddevice.glassvaultlauncher.ui.components.WallpaperApplyTarget
+    ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val uri = Uri.parse(uriString)
-            val bitmap = decodeSampledBitmap(context, uri, maxWidth = 1440, maxHeight = 2560)
-                ?: error("Unable to decode wallpaper image")
+            val builtIn = com.getmoddevice.glassvaultlauncher.ui.components.BuiltInWallpapers.findByUri(uriString)
+            val bitmap = if (builtIn != null) {
+                BitmapFactory.decodeResource(context.resources, builtIn.drawableResId)
+                    ?: error("Unable to decode built-in wallpaper")
+            } else {
+                decodeSampledBitmap(context, Uri.parse(uriString), maxWidth = 1440, maxHeight = 2560)
+                    ?: error("Unable to decode wallpaper image")
+            }
             try {
                 val wm = WallpaperManager.getInstance(context)
-                val flags = if (lockScreen) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
+                val flags = when (target) {
+                    com.getmoddevice.glassvaultlauncher.ui.components.WallpaperApplyTarget.HOME ->
+                        WallpaperManager.FLAG_SYSTEM
+                    com.getmoddevice.glassvaultlauncher.ui.components.WallpaperApplyTarget.LOCK ->
+                        WallpaperManager.FLAG_LOCK
+                    com.getmoddevice.glassvaultlauncher.ui.components.WallpaperApplyTarget.BOTH ->
+                        WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+                }
                 wm.setBitmap(bitmap, null, true, flags)
                 Unit
             } finally {

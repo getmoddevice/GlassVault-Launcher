@@ -24,6 +24,10 @@ The optional recovery key is generated locally with `SecureRandom` and shown to 
 
 On a non-rooted Android device, hiding an app removes it from GlassVault Launcher's home screen, drawer, and search. Android System Settings and the app store still list installed packages.
 
+## Lock Screen & Device Admin
+
+GlassVault Launcher offers an in-app **Lock Animation Preview** and optional **Device Admin** (`DevicePolicyManager.lockNow()`) so double-tap can truly lock the screen. Users can also apply built-in or gallery wallpapers to the system Lock Screen via `WallpaperManager.FLAG_LOCK`. On non-rooted Android devices, launchers cannot replace the OEM biometric/PIN keyguard itself.
+
 ## Backups
 
 `allowBackup="false"` and `fullBackupContent="false"` are set, and `data_extraction_rules.xml` excludes app data from cloud and device-to-device backup. On Android 12 and later, the system may still transfer app data between devices during setup; see the repository README for current limits.

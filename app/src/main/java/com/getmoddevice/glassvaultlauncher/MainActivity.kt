@@ -266,6 +266,7 @@ class MainActivity : AppCompatActivity() {
                                 onSelectLockAnim = viewModel::setLockAnimation,
                                 onToggleReducedMotion = viewModel::setReducedMotion,
                                 onPreviewLock = { viewModel.triggerLockAnimationPreview(true) },
+                                isDeviceAdminActive = viewModel.isDeviceAdminActive(),
                                 onSelectCcTheme = viewModel::setControlCenterTheme,
                                 onSelectCustomAccent = viewModel::setCustomAccent,
                                 onSelectCcLayout = viewModel::setControlCenterLayout,
