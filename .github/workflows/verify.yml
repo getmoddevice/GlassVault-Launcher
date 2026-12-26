@@ -142,15 +142,7 @@ jobs:
           target: default
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: |
-            mkdir -p reports-device
-            set -o pipefail
-            set +e
-            ./gradlew connectedDebugAndroidTest --stacktrace 2>&1 | tee "reports-device/device-test-api-${{ matrix.api-level }}.log"
-            EXIT_CODE=${PIPESTATUS[0]}
-            set -e
-            adb logcat -d > "reports-device/logcat-api-${{ matrix.api-level }}.txt" || true
-            exit "${EXIT_CODE:-1}"
+          script: bash .github/scripts/run-device-tests.sh ${{ matrix.api-level }}
 
       - name: Upload instrumented test reports
         if: always()
