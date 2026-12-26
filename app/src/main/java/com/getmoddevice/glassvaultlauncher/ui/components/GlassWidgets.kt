@@ -1,7 +1,6 @@
 package com.getmoddevice.glassvaultlauncher.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.Drawable

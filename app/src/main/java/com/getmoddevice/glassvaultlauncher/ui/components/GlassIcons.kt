@@ -1,7 +1,6 @@
 package com.getmoddevice.glassvaultlauncher.ui.components
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -23,15 +22,6 @@ object GlassIcons {
             viewportWidth = 24f,
             viewportHeight = 24f
         ).apply(block).build()
-
-    private fun ImageVector.Builder.fillPath(d: String, rule: PathFillType = PathFillType.NonZero) {
-        path(
-            fill = SolidColor(Color.Black),
-            pathFillType = rule
-        ) {
-            parseSimplePath(d)
-        }
-    }
 
     private fun ImageVector.Builder.strokePath(width: Float = 2f, block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) {
         path(
@@ -347,9 +337,5 @@ object GlassIcons {
                 moveTo(12f, 7.5f); lineTo(12f, 12f); lineTo(15.5f, 14f)
             }
         }
-    }
-
-    private fun androidx.compose.ui.graphics.vector.PathBuilder.parseSimplePath(@Suppress("UNUSED_PARAMETER") d: String) {
-        // Unused helper placeholder kept minimal for future vector paths.
     }
 }

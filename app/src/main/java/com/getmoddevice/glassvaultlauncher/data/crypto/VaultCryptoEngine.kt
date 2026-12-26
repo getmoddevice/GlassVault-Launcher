@@ -51,7 +51,7 @@ class VaultCryptoEngine(
             val encoder = Base64.getEncoder().withoutPadding()
             "${encoder.encodeToString(salt)}:${encoder.encodeToString(derived)}"
         } finally {
-            Arrays.fill(derived, 0)
+            Arrays.fill(derived, 0.toByte())
         }
     }
 
@@ -69,7 +69,7 @@ class VaultCryptoEngine(
             Arrays.fill(chars, '\u0000')
             MessageDigest.isEqual(expected, actual)
         } finally {
-            Arrays.fill(actual, 0)
+            Arrays.fill(actual, 0.toByte())
         }
     }
 
@@ -114,7 +114,7 @@ class VaultCryptoEngine(
             Arrays.fill(chars, '\u0000')
             SecretKeySpec(bytes, "AES")
         } finally {
-            Arrays.fill(bytes, 0)
+            Arrays.fill(bytes, 0.toByte())
         }
     }
 
@@ -205,7 +205,7 @@ class VaultCryptoEngine(
             currentRead = nextRead
             chunkIndex++
         }
-        Arrays.fill(buffer, 0)
+        Arrays.fill(buffer, 0.toByte())
         dataOut.flush()
         return totalPlainBytes
     }
@@ -249,7 +249,7 @@ class VaultCryptoEngine(
             if (plain.isNotEmpty()) {
                 output.write(plain)
                 totalBytes += plain.size
-                Arrays.fill(plain, 0)
+                Arrays.fill(plain, 0.toByte())
             }
             if (isFinal) {
                 if (dataIn.read() != -1) error("Unexpected trailing data after final chunk")
