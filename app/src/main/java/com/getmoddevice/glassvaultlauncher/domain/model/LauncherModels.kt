@@ -181,6 +181,7 @@ data class LauncherBackupPayload(
     val drawerLayoutId: String = DrawerLayoutMode.VERTICAL.id,
     val doubleTapLockEnabled: Boolean = true,
     val dockSlots: List<DockSlot> = emptyList(),
+    val homeApps: List<String> = emptyList(),
     val homeWidgets: List<String> = emptyList(),
     val folders: List<AppFolder> = emptyList(),
     val hiddenPackages: List<String> = emptyList(),
@@ -213,6 +214,7 @@ data class LauncherPreferences(
         DockSlot("browser"),
         DockSlot("camera")
     ),
+    val homeApps: List<String> = emptyList(),
     val homeWidgets: List<String> = emptyList(),
     val folders: List<AppFolder> = emptyList(),
     val recentPackages: List<String> = emptyList(),

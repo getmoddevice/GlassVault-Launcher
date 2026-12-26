@@ -74,6 +74,7 @@ class LauncherPreferencesRepository(
             doubleTapLockEnabled = prefs[KEY_DOUBLE_TAP_LOCK] ?: true,
             onboardingCompleted = prefs[KEY_ONBOARDING_DONE] ?: false,
             dockSlots = decodeDockSlots(prefs[KEY_DOCK_SLOTS_JSON]),
+            homeApps = decodeStringList(prefs[KEY_HOME_APPS_JSON]),
             homeWidgets = decodeStringList(prefs[KEY_HOME_WIDGETS_JSON]),
             folders = decodeFolders(prefs[KEY_FOLDERS_JSON]),
             recentPackages = decodeStringList(prefs[KEY_RECENT_PACKAGES_JSON]),
@@ -132,6 +133,8 @@ class LauncherPreferencesRepository(
     suspend fun setOnboardingCompleted(done: Boolean) = store.edit { it[KEY_ONBOARDING_DONE] = done }
     suspend fun setDockSlots(slots: List<DockSlot>) =
         store.edit { it[KEY_DOCK_SLOTS_JSON] = json.encodeToString(slots) }
+    suspend fun setHomeApps(packages: List<String>) =
+        store.edit { it[KEY_HOME_APPS_JSON] = json.encodeToString(packages.distinct()) }
     suspend fun setHomeWidgets(widgets: List<String>) =
         store.edit { it[KEY_HOME_WIDGETS_JSON] = json.encodeToString(widgets) }
     suspend fun setFolders(folders: List<AppFolder>) =
@@ -243,6 +246,7 @@ class LauncherPreferencesRepository(
                 drawerLayoutId = prefs.drawerLayoutMode.id,
                 doubleTapLockEnabled = prefs.doubleTapLockEnabled,
                 dockSlots = prefs.dockSlots,
+                homeApps = prefs.homeApps,
                 homeWidgets = prefs.homeWidgets,
                 folders = prefs.folders,
                 hiddenPackages = prefs.hiddenPackages.toList(),
@@ -283,9 +287,10 @@ class LauncherPreferencesRepository(
                     p[KEY_LANGUAGE] = payload.languageCode
                     p[KEY_DRAWER_LAYOUT] = payload.drawerLayoutId
                     p[KEY_DOUBLE_TAP_LOCK] = payload.doubleTapLockEnabled
-                    if (payload.dockSlots.size == 4) {
+                    if (payload.dockSlots.isNotEmpty()) {
                         p[KEY_DOCK_SLOTS_JSON] = json.encodeToString(payload.dockSlots)
                     }
+                    p[KEY_HOME_APPS_JSON] = json.encodeToString(payload.homeApps.distinct())
                     p[KEY_HOME_WIDGETS_JSON] = json.encodeToString(payload.homeWidgets)
                     p[KEY_FOLDERS_JSON] = json.encodeToString(payload.folders)
                     p[KEY_HIDDEN_PACKAGES] = payload.hiddenPackages.toSet()
@@ -381,6 +386,7 @@ class LauncherPreferencesRepository(
         private val KEY_DOUBLE_TAP_LOCK = booleanPreferencesKey("double_tap_lock")
         private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         private val KEY_DOCK_SLOTS_JSON = stringPreferencesKey("dock_slots_json")
+        private val KEY_HOME_APPS_JSON = stringPreferencesKey("home_apps_json")
         private val KEY_HOME_WIDGETS_JSON = stringPreferencesKey("home_widgets_json")
         private val KEY_FOLDERS_JSON = stringPreferencesKey("folders_json")
         private val KEY_RECENT_PACKAGES_JSON = stringPreferencesKey("recent_packages_json")

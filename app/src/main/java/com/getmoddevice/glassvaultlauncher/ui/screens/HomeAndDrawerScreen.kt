@@ -53,7 +53,10 @@ fun HomeAndDrawerScreen(
     onSaveOverride: (AppOverride) -> Unit,
     onClearOverride: (String) -> Unit,
     onHidePackage: (String) -> Unit,
+    onAddToHome: (String, String) -> Unit,
+    onRemoveFromHome: (String, String) -> Unit,
     onUpdateDockSlot: (role: String, packageName: String?) -> Unit,
+    onMoveDockSlot: (fromIndex: Int, toIndex: Int) -> Unit,
     onUpdateHomeWidgets: (List<String>) -> Unit,
     onCreateFolder: (name: String, initialPkg: String?) -> Unit,
     onRenameFolder: (id: String, name: String) -> Unit,
@@ -107,11 +110,13 @@ fun HomeAndDrawerScreen(
             sensorPitch = sensorPitch,
             sensorRoll = sensorRoll,
             onAppClick = launchRecord,
+            onAppLongPress = { editingApp = it },
             onOpenDrawer = onOpenDrawer,
             onOpenSettings = onOpenSettings,
             onOpenVault = onOpenVault,
             onTriggerLock = onTriggerLock,
             onEditDockRole = { dockEditRole = it },
+            onMoveDockSlot = onMoveDockSlot,
             onUpdateHomeWidgets = onUpdateHomeWidgets,
             onOpenFolder = { openFolder = it },
             onCreateFolderClick = { showCreateFolder = true },
@@ -137,6 +142,8 @@ fun HomeAndDrawerScreen(
         onSaveOverride = onSaveOverride,
         onClearOverride = onClearOverride,
         onHidePackage = onHidePackage,
+        onAddToHome = onAddToHome,
+        onRemoveFromHome = onRemoveFromHome,
         onUpdateDockSlot = onUpdateDockSlot,
         onCreateFolder = onCreateFolder,
         onRenameFolder = onRenameFolder,
@@ -187,6 +194,8 @@ private fun HomeAndDrawerDialogs(
     onSaveOverride: (AppOverride) -> Unit,
     onClearOverride: (String) -> Unit,
     onHidePackage: (String) -> Unit,
+    onAddToHome: (String, String) -> Unit,
+    onRemoveFromHome: (String, String) -> Unit,
     onUpdateDockSlot: (String, String?) -> Unit,
     onCreateFolder: (String, String?) -> Unit,
     onRenameFolder: (String, String) -> Unit,
@@ -211,8 +220,16 @@ private fun HomeAndDrawerDialogs(
             onHidePackage(app.info.packageName)
             onEditingAppChange(null)
         },
-        onPin = { app ->
-            onUpdateDockSlot(preferences.dockSlots.firstOrNull()?.role ?: "dialer", app.info.packageName)
+        onAddToHome = { app ->
+            onAddToHome(app.info.packageName, app.info.label)
+            onEditingAppChange(null)
+        },
+        onRemoveFromHome = { app ->
+            onRemoveFromHome(app.info.packageName, app.info.label)
+            onEditingAppChange(null)
+        },
+        onPinToDockSlot = { app, role ->
+            onUpdateDockSlot(role, app.info.packageName)
             onEditingAppChange(null)
         },
         onToggleFolder = { app, folderId -> onToggleAppInFolder(folderId, app.info.packageName) },
@@ -261,7 +278,9 @@ internal fun AppOverrideDialogIfNeeded(
     onSave: (AppOverride) -> Unit,
     onReset: (LoadedAppRecord) -> Unit,
     onHide: (LoadedAppRecord) -> Unit,
-    onPin: (LoadedAppRecord) -> Unit,
+    onAddToHome: (LoadedAppRecord) -> Unit,
+    onRemoveFromHome: (LoadedAppRecord) -> Unit,
+    onPinToDockSlot: (LoadedAppRecord, String) -> Unit,
     onToggleFolder: (LoadedAppRecord, String) -> Unit,
     onAppInfo: (LoadedAppRecord) -> Unit,
     onUninstall: (LoadedAppRecord) -> Unit
@@ -271,12 +290,16 @@ internal fun AppOverrideDialogIfNeeded(
         app = app,
         existing = preferences.appOverrides[app.info.packageName],
         folders = preferences.folders,
+        dockSlots = preferences.dockSlots,
+        isOnHome = app.info.packageName in preferences.homeApps,
         accentColor = accentColor,
         onDismiss = onDismiss,
         onSave = onSave,
         onReset = { onReset(app) },
+        onAddToHome = { onAddToHome(app) },
+        onRemoveFromHome = { onRemoveFromHome(app) },
         onHideInVault = { onHide(app) },
-        onPinToDock = { onPin(app) },
+        onPinToDockSlot = { role -> onPinToDockSlot(app, role) },
         onToggleFolder = { onToggleFolder(app, it) },
         onAppInfo = { onAppInfo(app) },
         onUninstall = { onUninstall(app) }

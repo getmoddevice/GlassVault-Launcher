@@ -158,7 +158,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun refreshInstalledApps() {
         viewModelScope.launch {
-            _apps.value = InstalledAppsLoader.loadLaunchableApps(getApplication())
+            val loaded = InstalledAppsLoader.loadLaunchableApps(getApplication())
+            _apps.value = loaded
+            autoResolveEmptyDockSlots(loaded)
+        }
+    }
+
+    private suspend fun autoResolveEmptyDockSlots(loaded: List<LoadedAppRecord>) {
+        val current = preferences.value.dockSlots
+        if (current.none { it.packageName.isNullOrBlank() }) return
+        val installed = loaded.map { it.info.packageName }.toSet()
+        val resolved = InstalledAppsLoader.resolveDefaultDockPackages(getApplication(), installed)
+        if (resolved.isEmpty()) return
+        val updated = current.map { slot ->
+            if (slot.packageName.isNullOrBlank()) {
+                slot.copy(packageName = resolved[slot.role])
+            } else {
+                slot
+            }
+        }
+        if (updated != current) {
+            prefsRepo.setDockSlots(updated)
         }
     }
 
@@ -318,6 +338,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         prefsRepo.setFolders(next)
         localDb.syncFolders(next)
+    }
+
+    fun addAppToHome(packageName: String, label: String) = viewModelScope.launch {
+        val current = preferences.value.homeApps
+        if (packageName !in current) {
+            prefsRepo.setHomeApps(current + packageName)
+        }
+        _statusBanner.value = str(R.string.msg_added_to_home, label)
+    }
+
+    fun removeAppFromHome(packageName: String, label: String) = viewModelScope.launch {
+        prefsRepo.setHomeApps(preferences.value.homeApps - packageName)
+        _statusBanner.value = str(R.string.msg_removed_from_home, label)
+    }
+
+    fun moveDockSlot(fromIndex: Int, toIndex: Int) = viewModelScope.launch {
+        val current = preferences.value.dockSlots.toMutableList()
+        if (fromIndex !in current.indices || toIndex !in current.indices || fromIndex == toIndex) return@launch
+        val item = current.removeAt(fromIndex)
+        current.add(toIndex, item)
+        prefsRepo.setDockSlots(current)
     }
 
     fun updateDockSlot(role: String, packageName: String?) = viewModelScope.launch {

@@ -203,6 +203,44 @@ object InstalledAppsLoader {
         context.startActivity(intent)
         true
     }.getOrDefault(false)
+
+    /**
+     * Resolves the device's default packages for standard dock roles so dock slots show real
+     * app icons immediately instead of fallback letters on first load.
+     */
+    fun resolveDefaultDockPackages(context: Context, installedPackages: Set<String>): Map<String, String> {
+        val pm = context.packageManager
+        val roleIntents = linkedMapOf(
+            "dialer" to Intent(Intent.ACTION_DIAL),
+            "messages" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING),
+            "browser" to Intent(Intent.ACTION_VIEW, Uri.parse("https://")),
+            "camera" to Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+        )
+        val fallbackKeywords = mapOf(
+            "dialer" to listOf("dialer", "phone", "contacts"),
+            "messages" to listOf("messaging", "mms", "sms", "messages"),
+            "browser" to listOf("chrome", "firefox", "brave", "browser", "edge", "opera"),
+            "camera" to listOf("camera", "opencamera")
+        )
+        return roleIntents.mapNotNull { (role, intent) ->
+            val resolved = resolveIntentPackage(pm, intent)
+                ?.takeIf { it != "android" && it in installedPackages }
+                ?: fallbackKeywords[role].orEmpty().firstNotNullOfOrNull { kw ->
+                    installedPackages.firstOrNull { pkg -> pkg.contains(kw, ignoreCase = true) }
+                }
+            resolved?.let { role to it }
+        }.toMap()
+    }
+
+    private fun resolveIntentPackage(pm: PackageManager, intent: Intent): String? = runCatching {
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
+        info?.activityInfo?.packageName
+    }.getOrNull()
 }
 
 class SystemControlManager(private val context: Context) {

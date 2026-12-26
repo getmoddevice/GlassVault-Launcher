@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,6 +47,7 @@ import com.getmoddevice.glassvaultlauncher.R
 import com.getmoddevice.glassvaultlauncher.domain.model.AppFolder
 import com.getmoddevice.glassvaultlauncher.domain.model.AppOverride
 import com.getmoddevice.glassvaultlauncher.domain.model.DisguisePreset
+import com.getmoddevice.glassvaultlauncher.domain.model.DockSlot
 import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
 import com.getmoddevice.glassvaultlauncher.service.InstalledAppsLoader
@@ -117,12 +119,16 @@ internal fun AppActionsAndOverrideDialog(
     app: LoadedAppRecord,
     existing: AppOverride?,
     folders: List<AppFolder>,
+    dockSlots: List<DockSlot>,
+    isOnHome: Boolean,
     accentColor: Color,
     onDismiss: () -> Unit,
     onSave: (AppOverride) -> Unit,
     onReset: () -> Unit,
+    onAddToHome: () -> Unit,
+    onRemoveFromHome: () -> Unit,
     onHideInVault: () -> Unit,
-    onPinToDock: () -> Unit,
+    onPinToDockSlot: (String) -> Unit,
     onToggleFolder: (String) -> Unit,
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit
@@ -131,96 +137,110 @@ internal fun AppActionsAndOverrideDialog(
     var customLabel by remember { mutableStateOf(existing?.customLabel.orEmpty()) }
     var customHue by remember { mutableFloatStateOf(existing?.customHue ?: app.dominantHue) }
     var disguise by remember { mutableStateOf(existing?.disguisePreset ?: DisguisePreset.NONE) }
+    var showCustomize by remember { mutableStateOf(false) }
+    var showDockSlotPicker by remember { mutableStateOf(false) }
     val shortcuts = remember(app.info.packageName) {
         InstalledAppsLoader.queryAppShortcuts(context, app.info.packageName, app.userHandle)
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.app_override_title), fontWeight = FontWeight.Bold) },
+        title = { Text(app.info.label, fontWeight = FontWeight.Bold) },
         text = {
-            AppOverrideDialogContent(
-                app = app,
-                folders = folders,
-                shortcuts = shortcuts,
-                accentColor = accentColor,
-                customLabel = customLabel,
-                onLabelChange = { customLabel = it },
-                customHue = customHue,
-                onHueChange = { customHue = it },
-                disguise = disguise,
-                onDisguiseChange = { disguise = it },
-                onDismiss = onDismiss,
-                onAppInfo = onAppInfo,
-                onPinToDock = onPinToDock,
-                onUninstall = onUninstall,
-                onToggleFolder = onToggleFolder,
-                onHideInVault = onHideInVault
-            )
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (isOnHome) {
+                    OutlinedButton(onClick = onRemoveFromHome, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.action_remove_from_home))
+                    }
+                } else {
+                    Button(
+                        onClick = onAddToHome,
+                        colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.action_add_to_home))
+                    }
+                }
+                ShortcutActions(shortcuts, onDismiss)
+                AppSystemActions(
+                    isSystemApp = app.info.isSystemApp,
+                    onAppInfo = onAppInfo,
+                    onPinToDock = { showDockSlotPicker = !showDockSlotPicker },
+                    onUninstall = onUninstall
+                )
+                if (showDockSlotPicker) {
+                    Text(
+                        stringResource(R.string.dock_choose_slot, dockSlots.size),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
+                        dockSlots.forEachIndexed { idx, slot ->
+                            FilterChip(
+                                selected = slot.packageName == app.info.packageName,
+                                onClick = { onPinToDockSlot(slot.role) },
+                                label = { Text(stringResource(R.string.dock_slot_label, idx + 1)) }
+                            )
+                        }
+                    }
+                }
+                FolderActions(app.info.packageName, folders, onToggleFolder)
+                OutlinedButton(
+                    onClick = { showCustomize = !showCustomize },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.action_customize_app))
+                }
+                if (showCustomize) {
+                    OutlinedTextField(
+                        value = customLabel,
+                        onValueChange = { customLabel = it },
+                        label = { Text(stringResource(R.string.custom_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    DisguisePicker(disguise, onSelect = { disguise = it })
+                    Text("Hue: ${customHue.toInt()}°", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Slider(value = customHue, onValueChange = { customHue = it }, valueRange = 0f..360f)
+                }
+                OutlinedButton(onClick = onHideInVault, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.hide_in_vault))
+                }
+            }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    onSave(
-                        AppOverride(
-                            packageName = app.info.packageName,
-                            customLabel = customLabel.trim(),
-                            customHue = customHue,
-                            disguisePreset = disguise,
-                            overridePack = existing?.overridePack
+            if (showCustomize) {
+                Button(
+                    onClick = {
+                        onSave(
+                            AppOverride(
+                                packageName = app.info.packageName,
+                                customLabel = customLabel.trim(),
+                                customHue = customHue,
+                                disguisePreset = disguise,
+                                overridePack = existing?.overridePack
+                            )
                         )
-                    )
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor)
-            ) { Text(stringResource(R.string.save_override)) }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = accentColor)
+                ) { Text(stringResource(R.string.save_override)) }
+            }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onReset) { Text(stringResource(R.string.reset_override)) }
+                if (showCustomize) {
+                    TextButton(onClick = onReset) { Text(stringResource(R.string.reset_override)) }
+                }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             }
         }
     )
-}
-
-@Composable
-private fun AppOverrideDialogContent(
-    app: LoadedAppRecord,
-    folders: List<AppFolder>,
-    shortcuts: List<ShortcutInfo>,
-    accentColor: Color,
-    customLabel: String,
-    onLabelChange: (String) -> Unit,
-    customHue: Float,
-    onHueChange: (Float) -> Unit,
-    disguise: DisguisePreset,
-    onDisguiseChange: (DisguisePreset) -> Unit,
-    onDismiss: () -> Unit,
-    onAppInfo: () -> Unit,
-    onPinToDock: () -> Unit,
-    onUninstall: () -> Unit,
-    onToggleFolder: (String) -> Unit,
-    onHideInVault: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(app.info.label, style = MaterialTheme.typography.labelLarge, color = accentColor)
-        AppSystemActions(app.info.isSystemApp, onAppInfo, onPinToDock, onUninstall)
-        ShortcutActions(shortcuts, onDismiss)
-        FolderActions(app.info.packageName, folders, onToggleFolder)
-        OutlinedTextField(
-            value = customLabel,
-            onValueChange = onLabelChange,
-            label = { Text(stringResource(R.string.custom_label)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        DisguisePicker(disguise, onDisguiseChange)
-        Text("Hue: ${customHue.toInt()}°", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Slider(value = customHue, onValueChange = onHueChange, valueRange = 0f..360f)
-        OutlinedButton(onClick = onHideInVault, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.hide_in_vault))
-        }
-    }
 }
 
 @Composable

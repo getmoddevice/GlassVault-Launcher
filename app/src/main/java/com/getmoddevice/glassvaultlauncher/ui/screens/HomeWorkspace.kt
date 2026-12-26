@@ -108,11 +108,13 @@ internal fun HomeModeView(
     sensorPitch: Float,
     sensorRoll: Float,
     onAppClick: (LoadedAppRecord) -> Unit,
+    onAppLongPress: (LoadedAppRecord) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenVault: () -> Unit,
     onTriggerLock: () -> Unit,
     onEditDockRole: (String) -> Unit,
+    onMoveDockSlot: (Int, Int) -> Unit,
     onUpdateHomeWidgets: (List<String>) -> Unit,
     onOpenFolder: (AppFolder) -> Unit,
     onCreateFolderClick: () -> Unit,
@@ -129,6 +131,15 @@ internal fun HomeModeView(
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
             HomeFolderStrip(preferences.folders, accentColor, onOpenFolder)
+            HomePinnedAppsGrid(
+                apps = apps,
+                preferences = preferences,
+                unreadBadges = unreadBadges,
+                sensorPitch = sensorPitch,
+                sensorRoll = sensorRoll,
+                onAppClick = onAppClick,
+                onAppLongPress = onAppLongPress
+            )
             HomeWidgetWorkspace(
                 modifier = Modifier.weight(1f),
                 widgetStates = preferences.homeWidgets,
@@ -149,8 +160,53 @@ internal fun HomeModeView(
                 onAppClick = onAppClick,
                 onOpenDrawer = onOpenDrawer,
                 onOpenVault = onOpenVault,
-                onEditDockRole = onEditDockRole
+                onEditDockRole = onEditDockRole,
+                onMoveDockSlot = onMoveDockSlot
             )
+        }
+    }
+}
+
+@Composable
+private fun HomePinnedAppsGrid(
+    apps: List<LoadedAppRecord>,
+    preferences: LauncherPreferences,
+    unreadBadges: Map<String, Int>,
+    sensorPitch: Float,
+    sensorRoll: Float,
+    onAppClick: (LoadedAppRecord) -> Unit,
+    onAppLongPress: (LoadedAppRecord) -> Unit
+) {
+    val homeRecords = remember(apps, preferences.homeApps) {
+        preferences.homeApps.mapNotNull { pkg -> apps.firstOrNull { it.info.packageName == pkg } }
+    }
+    if (homeRecords.isEmpty()) return
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        homeRecords.chunked(4).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rowItems.forEach { record ->
+                    Box(modifier = Modifier.weight(1f)) {
+                        AppGridItem(
+                            rec = record,
+                            unreadCount = unreadBadges[record.info.packageName] ?: 0,
+                            preferences = preferences,
+                            sensorPitch = sensorPitch,
+                            sensorRoll = sensorRoll,
+                            onAppClick = onAppClick,
+                            onAppLongPress = onAppLongPress
+                        )
+                    }
+                }
+                repeat((4 - rowItems.size).coerceAtLeast(0)) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -548,8 +604,12 @@ private fun DockRow(
     onAppClick: (LoadedAppRecord) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenVault: () -> Unit,
-    onEditDockRole: (String) -> Unit
+    onEditDockRole: (String) -> Unit,
+    onMoveDockSlot: (Int, Int) -> Unit
 ) {
+    var draggingIndex by remember { mutableStateOf<Int?>(null) }
+    var dragAccumX by remember { mutableStateOf(0f) }
+
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 28.dp,
@@ -560,19 +620,50 @@ private fun DockRow(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            dockSlots.take(4).forEach { slot ->
-                DockSlotItem(
-                    slot = slot,
-                    record = slot.packageName?.let { packageName ->
-                        apps.firstOrNull { it.info.packageName == packageName }
-                    },
-                    unreadBadges = unreadBadges,
-                    accentColor = accentColor,
-                    sensorPitch = sensorPitch,
-                    sensorRoll = sensorRoll,
-                    onAppClick = onAppClick,
-                    onEditDockRole = onEditDockRole
-                )
+            dockSlots.take(4).forEachIndexed { index, slot ->
+                Box(
+                    modifier = Modifier.pointerInput(index, dockSlots.size) {
+                        detectDragGestures(
+                            onDragStart = {
+                                draggingIndex = index
+                                dragAccumX = 0f
+                            },
+                            onDragEnd = {
+                                val from = draggingIndex
+                                if (from != null) {
+                                    val deltaSlots = (dragAccumX / 150f).roundToInt()
+                                    val target = (from + deltaSlots).coerceIn(0, (dockSlots.size - 1).coerceAtLeast(0))
+                                    if (target != from) onMoveDockSlot(from, target)
+                                }
+                                draggingIndex = null
+                                dragAccumX = 0f
+                            },
+                            onDragCancel = {
+                                draggingIndex = null
+                                dragAccumX = 0f
+                            },
+                            onDrag = { change, dragAmount ->
+                                if (abs(dragAmount.x) > abs(dragAmount.y)) {
+                                    change.consume()
+                                    dragAccumX += dragAmount.x
+                                }
+                            }
+                        )
+                    }
+                ) {
+                    DockSlotItem(
+                        slot = slot,
+                        record = slot.packageName?.let { packageName ->
+                            apps.firstOrNull { it.info.packageName == packageName }
+                        },
+                        unreadBadges = unreadBadges,
+                        accentColor = accentColor,
+                        sensorPitch = sensorPitch,
+                        sensorRoll = sensorRoll,
+                        onAppClick = onAppClick,
+                        onEditDockRole = onEditDockRole
+                    )
+                }
             }
             DrawerDockItem(onOpenDrawer, onOpenVault)
         }
