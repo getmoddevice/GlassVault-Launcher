@@ -1,5 +1,6 @@
 package com.getmoddevice.glassvaultlauncher.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -85,9 +86,7 @@ fun SettingsAboutScreen(
             backupPassphrase = ""
         }
     }
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
+    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && backupPassphrase.length >= 8) {
             onImportFullBackup(uri, backupPassphrase)
             backupPassphrase = ""
@@ -95,10 +94,7 @@ fun SettingsAboutScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
@@ -106,264 +102,297 @@ fun SettingsAboutScreen(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
-
-        // Language Toggle
-        GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(GlassIcons.Language, contentDescription = null, tint = accentColor)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.language_label), style = MaterialTheme.typography.titleMedium)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterChip(
-                        selected = preferences.language == AppLanguage.SYSTEM,
-                        onClick = { onSelectLanguage(AppLanguage.SYSTEM) },
-                        label = { Text(stringResource(R.string.lang_system)) }
-                    )
-                    FilterChip(
-                        selected = preferences.language == AppLanguage.ENGLISH,
-                        onClick = { onSelectLanguage(AppLanguage.ENGLISH) },
-                        label = { Text(stringResource(R.string.lang_english)) }
-                    )
-                    FilterChip(
-                        selected = preferences.language == AppLanguage.BANGLA,
-                        onClick = { onSelectLanguage(AppLanguage.BANGLA) },
-                        label = { Text(stringResource(R.string.lang_bangla)) }
-                    )
-                }
-            }
-        }
-
-        // Theme Mode
-        GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(GlassIcons.Palette, contentDescription = null, tint = accentColor)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.theme_mode_label), style = MaterialTheme.typography.titleMedium)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = preferences.themeMode == mode,
-                            onClick = { onSelectThemeMode(mode) },
-                            label = {
-                                Text(
-                                    when (mode) {
-                                        ThemeMode.DARK_GLASS -> stringResource(R.string.theme_dark_glass)
-                                        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                                        ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-                                    }
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Drawer layout & Gestures
-        GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.drawer_layout_label), style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterChip(
-                        selected = preferences.drawerLayoutMode == DrawerLayoutMode.VERTICAL,
-                        onClick = { onSelectDrawerLayout(DrawerLayoutMode.VERTICAL) },
-                        label = { Text(stringResource(R.string.drawer_vertical)) }
-                    )
-                    FilterChip(
-                        selected = preferences.drawerLayoutMode == DrawerLayoutMode.HORIZONTAL,
-                        onClick = { onSelectDrawerLayout(DrawerLayoutMode.HORIZONTAL) },
-                        label = { Text(stringResource(R.string.drawer_horizontal)) }
-                    )
-                }
-                Text(
-                    stringResource(R.string.gestures_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = accentColor
-                )
-                Text(stringResource(R.string.gesture_swipe_up), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.gesture_swipe_down), style = MaterialTheme.typography.bodySmall)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(stringResource(R.string.gesture_double_tap), modifier = Modifier.weight(1f))
-                    Switch(checked = preferences.doubleTapLockEnabled, onCheckedChange = onToggleGestureDoubleTap)
-                }
-                OutlinedButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.open_notification_access))
-                }
-            }
-        }
-
-        // Local Encrypted Backup & Restore
-        GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    stringResource(R.string.backup_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = accentColor
-                )
-                OutlinedButton(onClick = { showBackupDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.backup_export_full))
-                }
-                OutlinedButton(onClick = { showBackupDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.backup_import_full))
-                }
-            }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = onOpenStudio,
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.nav_personalize))
-            }
-            Button(
-                onClick = onOpenControl,
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.nav_control_center))
-            }
-        }
-
-        Button(
-            onClick = {
-                runCatching {
-                    context.startActivity(
-                        Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Rounded.Home, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.set_default_launcher))
-        }
-
-        // About & Attribution Card
-        GlassCard(accentBorder = accentColor.copy(alpha = 0.55f)) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Info, contentDescription = null, tint = accentColor)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.about_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.developer_attribution),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor
-                )
-                Text(
-                    text = stringResource(R.string.developer_attribution_bn),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.developer_credit_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.brand_logo),
-                        contentDescription = "GETMODDEVICE logo",
-                        modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    Image(
-                        painter = painterResource(id = R.drawable.developer_photo),
-                        contentDescription = "Md Jubair",
-                        modifier = Modifier.size(72.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.recovery_zero_billing),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        LanguageSettingsCard(preferences, accentColor, onSelectLanguage)
+        ThemeSettingsCard(preferences, accentColor, onSelectThemeMode)
+        DrawerAndGestureSettingsCard(preferences, accentColor, context, onSelectDrawerLayout, onToggleGestureDoubleTap)
+        BackupSettingsCard(accentColor) { showBackupDialog = it }
+        SettingsNavigationActions(accentColor, onOpenStudio, onOpenControl)
+        DefaultLauncherAction(context, accentColor)
+        AboutAttributionCard(accentColor)
     }
 
-    val isExport = showBackupDialog
-    if (isExport != null) {
-        AlertDialog(
-            onDismissRequest = { showBackupDialog = null },
-            title = {
-                Text(
-                    if (isExport) {
-                        stringResource(
-                            R.string.backup_export_full
-                        )
-                    } else {
-                        stringResource(R.string.backup_import_full)
-                    }
-                )
-            },
-            text = {
-                OutlinedTextField(
-                    value = backupPassphrase,
-                    onValueChange = { backupPassphrase = it },
-                    label = { Text(stringResource(R.string.vault_passphrase_label)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    supportingText = {
-                        if (backupPassphrase.isNotEmpty() && backupPassphrase.length < 8) {
-                            Text(stringResource(R.string.vault_passphrase_min_error))
-                        }
-                    },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                Button(
-                    enabled = backupPassphrase.length >= 8,
-                    onClick = {
-                        showBackupDialog = null
-                        if (isExport) {
-                            exportBackupLauncher.launch("glassvault-launcher-backup.vault")
-                        } else {
-                            importBackupLauncher.launch(arrayOf("*/*"))
-                        }
-                    }
-                ) { Text(stringResource(R.string.action_continue)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showBackupDialog = null }) { Text(stringResource(R.string.action_cancel)) }
+    showBackupDialog?.let { isExport ->
+        BackupPassphraseDialog(
+            isExport = isExport,
+            passphrase = backupPassphrase,
+            onPassphraseChange = { backupPassphrase = it },
+            onDismiss = { showBackupDialog = null },
+            onContinue = {
+                showBackupDialog = null
+                if (isExport) {
+                    exportBackupLauncher.launch("glassvault-launcher-backup.vault")
+                } else {
+                    importBackupLauncher.launch(arrayOf("*/*"))
+                }
             }
         )
     }
+}
+
+@Composable
+private fun LanguageSettingsCard(
+    preferences: LauncherPreferences,
+    accentColor: Color,
+    onSelectLanguage: (AppLanguage) -> Unit
+) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(GlassIcons.Language, contentDescription = null, tint = accentColor)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.language_label), style = MaterialTheme.typography.titleMedium)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LanguageChip(preferences.language == AppLanguage.SYSTEM, stringResource(R.string.lang_system)) {
+                    onSelectLanguage(AppLanguage.SYSTEM)
+                }
+                LanguageChip(preferences.language == AppLanguage.ENGLISH, stringResource(R.string.lang_english)) {
+                    onSelectLanguage(AppLanguage.ENGLISH)
+                }
+                LanguageChip(preferences.language == AppLanguage.BANGLA, stringResource(R.string.lang_bangla)) {
+                    onSelectLanguage(AppLanguage.BANGLA)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageChip(selected: Boolean, label: String, onClick: () -> Unit) {
+    FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
+}
+
+@Composable
+private fun ThemeSettingsCard(
+    preferences: LauncherPreferences,
+    accentColor: Color,
+    onSelectThemeMode: (ThemeMode) -> Unit
+) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(GlassIcons.Palette, contentDescription = null, tint = accentColor)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.theme_mode_label), style = MaterialTheme.typography.titleMedium)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = preferences.themeMode == mode,
+                        onClick = { onSelectThemeMode(mode) },
+                        label = { Text(themeModeLabel(mode)) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun themeModeLabel(mode: ThemeMode): String = when (mode) {
+    ThemeMode.DARK_GLASS -> stringResource(R.string.theme_dark_glass)
+    ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+    ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+}
+
+@Composable
+private fun DrawerAndGestureSettingsCard(
+    preferences: LauncherPreferences,
+    accentColor: Color,
+    context: Context,
+    onSelectDrawerLayout: (DrawerLayoutMode) -> Unit,
+    onToggleGestureDoubleTap: (Boolean) -> Unit
+) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.drawer_layout_label), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilterChip(
+                    selected = preferences.drawerLayoutMode == DrawerLayoutMode.VERTICAL,
+                    onClick = { onSelectDrawerLayout(DrawerLayoutMode.VERTICAL) },
+                    label = { Text(stringResource(R.string.drawer_vertical)) }
+                )
+                FilterChip(
+                    selected = preferences.drawerLayoutMode == DrawerLayoutMode.HORIZONTAL,
+                    onClick = { onSelectDrawerLayout(DrawerLayoutMode.HORIZONTAL) },
+                    label = { Text(stringResource(R.string.drawer_horizontal)) }
+                )
+            }
+            Text(
+                stringResource(R.string.gestures_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = accentColor
+            )
+            Text(stringResource(R.string.gesture_swipe_up), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.gesture_swipe_down), style = MaterialTheme.typography.bodySmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(stringResource(R.string.gesture_double_tap), modifier = Modifier.weight(1f))
+                Switch(checked = preferences.doubleTapLockEnabled, onCheckedChange = onToggleGestureDoubleTap)
+            }
+            OutlinedButton(
+                onClick = { openSettingsPage(context, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.open_notification_access)) }
+        }
+    }
+}
+
+@Composable
+private fun BackupSettingsCard(accentColor: Color, onShowBackupDialog: (Boolean) -> Unit) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                stringResource(R.string.backup_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = accentColor
+            )
+            OutlinedButton(onClick = { onShowBackupDialog(true) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.backup_export_full))
+            }
+            OutlinedButton(onClick = { onShowBackupDialog(false) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.backup_import_full))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsNavigationActions(accentColor: Color, onOpenStudio: () -> Unit, onOpenControl: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = onOpenStudio,
+            colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+            modifier = Modifier.weight(1f)
+        ) { Text(stringResource(R.string.nav_personalize)) }
+        Button(
+            onClick = onOpenControl,
+            colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+            modifier = Modifier.weight(1f)
+        ) { Text(stringResource(R.string.nav_control_center)) }
+    }
+}
+
+@Composable
+private fun DefaultLauncherAction(context: Context, accentColor: Color) {
+    Button(
+        onClick = { openSettingsPage(context, Settings.ACTION_HOME_SETTINGS) },
+        colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(Icons.Rounded.Home, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.set_default_launcher))
+    }
+}
+
+private fun openSettingsPage(context: Context, action: String) {
+    runCatching {
+        context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+@Composable
+private fun AboutAttributionCard(accentColor: Color) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.55f)) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = accentColor)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.about_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.developer_attribution),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = accentColor
+            )
+            Text(
+                stringResource(R.string.developer_attribution_bn),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                stringResource(R.string.developer_credit_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            DeveloperImages()
+            Text(
+                stringResource(R.string.recovery_zero_billing),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeveloperImages() {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painter = painterResource(id = R.drawable.brand_logo),
+            contentDescription = "GETMODDEVICE logo",
+            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)),
+            contentScale = ContentScale.Crop
+        )
+        Image(
+            painter = painterResource(id = R.drawable.developer_photo),
+            contentDescription = "Md Jubair",
+            modifier = Modifier.size(72.dp).clip(CircleShape),
+            contentScale = ContentScale.Crop
+        )
+    }
+}
+
+@Composable
+private fun BackupPassphraseDialog(
+    isExport: Boolean,
+    passphrase: String,
+    onPassphraseChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onContinue: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(if (isExport) R.string.backup_export_full else R.string.backup_import_full)
+            )
+        },
+        text = {
+            OutlinedTextField(
+                value = passphrase,
+                onValueChange = onPassphraseChange,
+                label = { Text(stringResource(R.string.vault_passphrase_label)) },
+                visualTransformation = PasswordVisualTransformation(),
+                supportingText = {
+                    if (passphrase.isNotEmpty() && passphrase.length < 8) {
+                        Text(stringResource(R.string.vault_passphrase_min_error))
+                    }
+                },
+                singleLine = true
+            )
+        },
+        confirmButton = {
+            Button(enabled = passphrase.length >= 8, onClick = onContinue) {
+                Text(stringResource(R.string.action_continue))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
 }

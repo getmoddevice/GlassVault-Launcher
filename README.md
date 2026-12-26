@@ -20,7 +20,7 @@ GlassVault Launcher is an offline Android home launcher with a private media vau
 
 - Non-root app hiding removes apps only from GlassVault Launcher (home, drawer, search). System Settings and Play Store still list installed packages.
 - Lock screen wallpapers and animations are in-launcher previews. A third-party launcher cannot replace the Android system lock screen.
-- Media import and `.vault` archive export currently buffer file bytes in memory, so very large videos can exhaust memory on low-RAM devices.
+- Media imports and newly created `.vault` archives use chunked encrypted streams to limit peak memory use; images are decoded and re-encoded in memory to strip metadata. Legacy v1.0.0 `.vault` archives remain importable, but legacy import temporarily buffers its JSON/Base64 payload.
 - Recovery key export currently writes a local file with the optional hint and verification suffix; full vault key recovery is not yet implemented.
 - `QUERY_ALL_PACKAGES` is declared solely so the launcher can list installed launchable apps in the drawer, dock picker, and hidden-apps list on-device.
 
@@ -40,4 +40,5 @@ Requires JDK 17 and Android SDK Platform 35 (minSdk 26, targetSdk 35).
 - [SECURITY.md](SECURITY.md)
 - [TRADEMARKS.md](TRADEMARKS.md)
 - [PRIVACY.md](PRIVACY.md)
+- [Vault archive format](docs/VAULT_ARCHIVE_FORMAT.md)
 - [LICENSE](LICENSE)

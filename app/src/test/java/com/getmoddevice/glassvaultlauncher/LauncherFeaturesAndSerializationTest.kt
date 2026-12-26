@@ -55,6 +55,17 @@ class LauncherFeaturesAndSerializationTest {
     }
 
     @Test
+    fun vaultWindowSecurityIsScopedToVaultRouteAndEnabledOptions() {
+        assertFalse(shouldSetVaultSecureFlag(LauncherRoute.HOME, enabled = true))
+        assertFalse(shouldSetVaultSecureFlag(LauncherRoute.VAULT, enabled = false))
+        assertTrue(shouldSetVaultSecureFlag(LauncherRoute.VAULT, enabled = true))
+
+        assertFalse(shouldHideVaultRecentsScreenshot(LauncherRoute.DRAWER, enabled = true))
+        assertFalse(shouldHideVaultRecentsScreenshot(LauncherRoute.VAULT, enabled = false))
+        assertTrue(shouldHideVaultRecentsScreenshot(LauncherRoute.VAULT, enabled = true))
+    }
+
+    @Test
     fun appFilterParserRejectsXxeDoctype() {
         val maliciousXml = """
             <?xml version="1.0"?>

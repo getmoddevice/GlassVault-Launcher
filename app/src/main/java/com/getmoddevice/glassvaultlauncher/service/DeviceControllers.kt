@@ -77,66 +77,70 @@ data class LoadedAppRecord(
 
 object InstalledAppsLoader {
     suspend fun loadLaunchableApps(context: Context): List<LoadedAppRecord> = withContext(Dispatchers.IO) {
-        val pm = context.packageManager
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
         val userManager = context.getSystemService(Context.USER_SERVICE) as? UserManager
         val profiles = runCatching { userManager?.userProfiles.orEmpty() }.getOrDefault(emptyList())
-        val myHandle = android.os.Process.myUserHandle()
-
-        val records = mutableListOf<LoadedAppRecord>()
-        if (launcherApps != null && profiles.isNotEmpty()) {
-            for (profile in profiles) {
-                val isWork = profile != myHandle
-                val list = runCatching { launcherApps.getActivityList(null, profile) }.getOrDefault(emptyList())
-                for (lai in list) {
-                    val pkg = lai.applicationInfo.packageName
-                    if (pkg == context.packageName && !isWork) continue
-                    val cls = lai.name
-                    val label = lai.label?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: pkg
-                    val drawable = runCatching { lai.getBadgedIcon(0) }.getOrNull()
-                    val isSys = (lai.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                    val hue = GlassIconEngine.extractDominantHue(drawable, pkg)
-                    records += LoadedAppRecord(
-                        info = LauncherAppInfo(pkg, cls, label, isSys),
-                        drawable = drawable,
-                        dominantHue = hue,
-                        isWorkProfile = isWork,
-                        userHandle = profile
-                    )
-                }
-            }
-        }
-
-        if (records.isEmpty()) {
-            val intent = Intent(Intent.ACTION_MAIN, null).apply {
-                addCategory(Intent.CATEGORY_LAUNCHER)
-            }
-            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
-            } else {
-                @Suppress("DEPRECATION")
-                pm.queryIntentActivities(intent, 0)
-            }
-            resolved.forEach { info ->
-                val activity = info.activityInfo ?: return@forEach
-                val pkg = activity.packageName
-                if (pkg == context.packageName) return@forEach
-                val cls = activity.name
-                val label = info.loadLabel(pm)?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: pkg
-                val drawable = runCatching { info.loadIcon(pm) }.getOrNull()
-                val isSys = (activity.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                val hue = GlassIconEngine.extractDominantHue(drawable, pkg)
-                records += LoadedAppRecord(
-                    info = LauncherAppInfo(pkg, cls, label, isSys),
-                    drawable = drawable,
-                    dominantHue = hue
-                )
-            }
-        }
-
-        records
-            .distinctBy { "${it.info.packageName}:${it.isWorkProfile}" }
+        val profileApps = launcherApps?.let { loadProfileApps(context, it, profiles) }.orEmpty()
+        val records = profileApps.ifEmpty { loadPackageManagerApps(context) }
+        records.distinctBy { "${it.info.packageName}:${it.isWorkProfile}" }
             .sortedBy { it.info.label.lowercase() }
+    }
+
+    private fun loadProfileApps(
+        context: Context,
+        launcherApps: LauncherApps,
+        profiles: List<UserHandle>
+    ): List<LoadedAppRecord> {
+        val currentUser = android.os.Process.myUserHandle()
+        return profiles.flatMap { profile ->
+            val isWorkProfile = profile != currentUser
+            runCatching { launcherApps.getActivityList(null, profile) }.getOrDefault(emptyList())
+                .mapNotNull { activity ->
+                    val packageName = activity.applicationInfo.packageName
+                    if (packageName == context.packageName && !isWorkProfile) {
+                        null
+                    } else {
+                        val label = activity.label?.toString()?.trim().takeUnless { it.isNullOrEmpty() }
+                            ?: packageName
+                        val drawable = runCatching { activity.getBadgedIcon(0) }.getOrNull()
+                        val systemApp = activity.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+                        LoadedAppRecord(
+                            info = LauncherAppInfo(packageName, activity.name, label, systemApp),
+                            drawable = drawable,
+                            dominantHue = GlassIconEngine.extractDominantHue(drawable, packageName),
+                            isWorkProfile = isWorkProfile,
+                            userHandle = profile
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun loadPackageManagerApps(context: Context): List<LoadedAppRecord> {
+        val packageManager = context.packageManager
+        val launcherIntent = Intent(Intent.ACTION_MAIN, null).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val activities = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(launcherIntent, 0)
+        }
+        return activities.mapNotNull { resolveInfo ->
+            val activity = resolveInfo.activityInfo ?: return@mapNotNull null
+            val packageName = activity.packageName
+            if (packageName == context.packageName) return@mapNotNull null
+            val label = resolveInfo.loadLabel(packageManager)?.toString()?.trim().takeUnless { it.isNullOrEmpty() }
+                ?: packageName
+            val drawable = runCatching { resolveInfo.loadIcon(packageManager) }.getOrNull()
+            val systemApp = activity.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+            LoadedAppRecord(
+                info = LauncherAppInfo(packageName, activity.name, label, systemApp),
+                drawable = drawable,
+                dominantHue = GlassIconEngine.extractDominantHue(drawable, packageName)
+            )
+        }
     }
 
     fun launchApp(
@@ -144,24 +148,26 @@ object InstalledAppsLoader {
         packageName: String,
         userHandle: UserHandle? = null,
         className: String? = null
-    ): Boolean {
-        return runCatching {
-            val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
-            if (launcherApps != null && userHandle != null && !className.isNullOrBlank()) {
-                launcherApps.startMainActivity(ComponentName(packageName, className), userHandle, null, null)
-                return true
-            }
-            val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(launchIntent)
+    ): Boolean = runCatching {
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+        if (launcherApps != null && userHandle != null && !className.isNullOrBlank()) {
+            launcherApps.startMainActivity(ComponentName(packageName, className), userHandle, null, null)
             true
-        }.getOrDefault(false)
-    }
+        } else {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+            if (launchIntent == null) {
+                false
+            } else {
+                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(launchIntent)
+                true
+            }
+        }
+    }.getOrDefault(false)
 
     fun queryAppShortcuts(context: Context, packageName: String, userHandle: UserHandle?): List<ShortcutInfo> {
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
-            ?: return emptyList()
-        if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+        if (launcherApps == null || !launcherApps.hasShortcutHostPermission()) return emptyList()
         val handle = userHandle ?: android.os.Process.myUserHandle()
         val query = LauncherApps.ShortcutQuery().apply {
             setPackage(packageName)

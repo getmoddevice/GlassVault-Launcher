@@ -70,6 +70,22 @@ class VaultCryptoEngineTest {
         assertEquals(payload.size.toLong(), read)
         assertArrayEquals(payload, decryptedOut.toByteArray())
 
+        val legacyEnvelope = crypto.encryptWithKey(payload, key)
+        val legacyPlaintext = ByteArrayOutputStream()
+        assertEquals(
+            payload.size.toLong(),
+            crypto.decryptLegacyStream(ByteArrayInputStream(legacyEnvelope), legacyPlaintext, key)
+        )
+        assertArrayEquals(payload, legacyPlaintext.toByteArray())
+        val tamperedLegacyEnvelope = legacyEnvelope.copyOf().also {
+            it[it.lastIndex] = (it.last().toInt() xor 1).toByte()
+        }
+        assertTrue(
+            runCatching {
+                crypto.decryptLegacyStream(ByteArrayInputStream(tamperedLegacyEnvelope), ByteArrayOutputStream(), key)
+            }.isFailure
+        )
+
         // Wrong key must fail
         val wrongKey = keyGen.generateKey()
         assertTrue(
@@ -89,15 +105,33 @@ class VaultCryptoEngineTest {
 
     @Test
     fun portableStreamReaderSupportsBothV2AndLegacyV1Containers() {
-        val payload = "glassvault-portable-v1-and-v2-payload".toByteArray(StandardCharsets.UTF_8)
+        val payload = """
+            {"items":[{"id":"legacy-id","name":"camera.jpg","mime":"image/jpeg","addedAt":1700000000000,"exifStripped":true,"dataB64":"AQIDBA=="}]}
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
         val pass = "strong-test-passphrase-123"
 
         // V2 streaming container
         val v2Out = ByteArrayOutputStream()
         crypto.packPortableVaultStream(ByteArrayInputStream(payload), v2Out, pass)
+        val v2Archive = v2Out.toByteArray()
         val v2Decrypted = ByteArrayOutputStream()
-        crypto.unpackPortableVaultStream(ByteArrayInputStream(v2Out.toByteArray()), v2Decrypted, pass)
+        crypto.unpackPortableVaultStream(ByteArrayInputStream(v2Archive), v2Decrypted, pass)
         assertArrayEquals(payload, v2Decrypted.toByteArray())
+        assertTrue(
+            runCatching {
+                crypto.unpackPortableVaultStream(
+                    ByteArrayInputStream(v2Archive),
+                    ByteArrayOutputStream(),
+                    "incorrect-passphrase"
+                )
+            }.isFailure
+        )
+        val tamperedV2 = v2Archive.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
+        assertTrue(
+            runCatching {
+                crypto.unpackPortableVaultStream(ByteArrayInputStream(tamperedV2), ByteArrayOutputStream(), pass)
+            }.isFailure
+        )
 
         // Legacy V1 blob read via streaming API
         val v1Blob = crypto.packPortableVaultBlob(payload, pass)

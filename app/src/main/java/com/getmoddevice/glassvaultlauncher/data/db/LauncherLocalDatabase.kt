@@ -103,23 +103,30 @@ class LauncherLocalDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAM
     }
 
     fun loadFolders(): List<AppFolder> {
-        val result = mutableListOf<AppFolder>()
         val db = readableDatabase
-        db.rawQuery("SELECT id, name FROM folders ORDER BY sort_order ASC", null).use { fc ->
-            while (fc.moveToNext()) {
-                val id = fc.getString(0)
-                val name = fc.getString(1)
-                val pkgs = mutableListOf<String>()
-                db.rawQuery(
-                    "SELECT package_name FROM folder_items WHERE folder_id = ?",
-                    arrayOf(id)
-                ).use { ic ->
-                    while (ic.moveToNext()) pkgs += ic.getString(0)
+        return db.rawQuery("SELECT id, name FROM folders ORDER BY sort_order ASC", null).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0)
+                    add(
+                        AppFolder(
+                            id = id,
+                            name = cursor.getString(1),
+                            packageNames = loadPackageNames(db, id)
+                        )
+                    )
                 }
-                result += AppFolder(id = id, name = name, packageNames = pkgs)
             }
         }
-        return result
+    }
+
+    private fun loadPackageNames(db: SQLiteDatabase, folderId: String): List<String> = db.rawQuery(
+        "SELECT package_name FROM folder_items WHERE folder_id = ?",
+        arrayOf(folderId)
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) add(cursor.getString(0))
+        }
     }
 
     companion object {

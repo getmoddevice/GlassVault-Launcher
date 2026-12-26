@@ -155,6 +155,53 @@ fun VaultScreen(
         return
     }
 
+    ConfiguredVaultContent(
+        vaultState = vaultState,
+        preferences = preferences,
+        apps = apps,
+        vaultMedia = vaultMedia,
+        intruderLogs = intruderLogs,
+        generatedRecoveryKey = generatedRecoveryKey,
+        accentColor = accentColor,
+        onLockNow = onLockNow,
+        onUnhidePackage = onUnhidePackage,
+        onHidePackage = onHidePackage,
+        onImportMedia = onImportMedia,
+        onLoadPreviewBitmap = onLoadPreviewBitmap,
+        onDeleteMedia = onDeleteMedia,
+        onExportVault = onExportVault,
+        onImportVault = onImportVault,
+        onRegenerateRecoveryKey = onRegenerateRecoveryKey,
+        onSaveContactHint = onSaveContactHint,
+        onExportRecoveryBackup = onExportRecoveryBackup,
+        onUpdateHardening = onUpdateHardening,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun ConfiguredVaultContent(
+    vaultState: VaultSecurityState,
+    preferences: LauncherPreferences,
+    apps: List<LoadedAppRecord>,
+    vaultMedia: List<VaultMediaItem>,
+    intruderLogs: List<IntruderLogEntry>,
+    generatedRecoveryKey: String?,
+    accentColor: Color,
+    onLockNow: () -> Unit,
+    onUnhidePackage: (String) -> Unit,
+    onHidePackage: (String) -> Unit,
+    onImportMedia: (Uri) -> Unit,
+    onLoadPreviewBitmap: suspend (String) -> Bitmap?,
+    onDeleteMedia: (String) -> Unit,
+    onExportVault: (Uri, String) -> Unit,
+    onImportVault: (Uri, String) -> Unit,
+    onRegenerateRecoveryKey: () -> Unit,
+    onSaveContactHint: (String) -> Unit,
+    onExportRecoveryBackup: (Uri, String, String) -> Unit,
+    onUpdateHardening: (Boolean?, Boolean?, Boolean?, Boolean?) -> Unit,
+    modifier: Modifier
+) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabTitles = listOf(
         stringResource(R.string.vault_tab_apps),
@@ -163,71 +210,116 @@ fun VaultScreen(
         stringResource(R.string.vault_tab_hardening)
     )
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.vault_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            OutlinedButton(onClick = onLockNow) {
-                Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.vault_lock_now))
-            }
-        }
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        VaultHeader(onLockNow)
         Spacer(Modifier.height(8.dp))
         TabRow(selectedTabIndex = selectedTab, containerColor = Color.Transparent) {
-            tabTitles.forEachIndexed { idx, label ->
+            tabTitles.forEachIndexed { index, label ->
                 Tab(
-                    selected = selectedTab == idx,
-                    onClick = { selectedTab = idx },
+                    selected = selectedTab == index,
+                    onClick = { selectedTab = index },
                     text = { Text(label, maxLines = 1) }
                 )
             }
         }
         Spacer(Modifier.height(10.dp))
+        VaultTabContent(
+            selectedTab = selectedTab,
+            vaultState = vaultState,
+            preferences = preferences,
+            apps = apps,
+            vaultMedia = vaultMedia,
+            intruderLogs = intruderLogs,
+            generatedRecoveryKey = generatedRecoveryKey,
+            accentColor = accentColor,
+            onUnhidePackage = onUnhidePackage,
+            onHidePackage = onHidePackage,
+            onImportMedia = onImportMedia,
+            onLoadPreviewBitmap = onLoadPreviewBitmap,
+            onDeleteMedia = onDeleteMedia,
+            onExportVault = onExportVault,
+            onImportVault = onImportVault,
+            onRegenerateRecoveryKey = onRegenerateRecoveryKey,
+            onSaveContactHint = onSaveContactHint,
+            onExportRecoveryBackup = onExportRecoveryBackup,
+            onUpdateHardening = onUpdateHardening
+        )
+    }
+}
 
-        when (selectedTab) {
-            0 -> HiddenAppsTab(
-                apps = apps,
-                hiddenPackages = preferences.hiddenPackages,
-                accentColor = accentColor,
-                onUnhide = onUnhidePackage,
-                onHide = onHidePackage
-            )
-            1 -> MediaVaultTab(
-                items = vaultMedia,
-                accentColor = accentColor,
-                onImportMedia = onImportMedia,
-                onLoadPreviewBitmap = onLoadPreviewBitmap,
-                onDeleteItem = onDeleteMedia,
-                onExportVault = onExportVault,
-                onImportVault = onImportVault
-            )
-            2 -> RecoveryTab(
-                vaultState = vaultState,
-                generatedRecoveryKey = generatedRecoveryKey,
-                accentColor = accentColor,
-                onRegenerateKey = onRegenerateRecoveryKey,
-                onSaveHint = onSaveContactHint,
-                onExportBackup = onExportRecoveryBackup
-            )
-            3 -> HardeningTab(
-                vaultState = vaultState,
-                intruderLogs = intruderLogs,
-                accentColor = accentColor,
-                onUpdateHardening = onUpdateHardening
-            )
+@Composable
+private fun VaultHeader(onLockNow: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.vault_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+        OutlinedButton(onClick = onLockNow) {
+            Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.vault_lock_now))
         }
+    }
+}
+
+@Composable
+private fun VaultTabContent(
+    selectedTab: Int,
+    vaultState: VaultSecurityState,
+    preferences: LauncherPreferences,
+    apps: List<LoadedAppRecord>,
+    vaultMedia: List<VaultMediaItem>,
+    intruderLogs: List<IntruderLogEntry>,
+    generatedRecoveryKey: String?,
+    accentColor: Color,
+    onUnhidePackage: (String) -> Unit,
+    onHidePackage: (String) -> Unit,
+    onImportMedia: (Uri) -> Unit,
+    onLoadPreviewBitmap: suspend (String) -> Bitmap?,
+    onDeleteMedia: (String) -> Unit,
+    onExportVault: (Uri, String) -> Unit,
+    onImportVault: (Uri, String) -> Unit,
+    onRegenerateRecoveryKey: () -> Unit,
+    onSaveContactHint: (String) -> Unit,
+    onExportRecoveryBackup: (Uri, String, String) -> Unit,
+    onUpdateHardening: (Boolean?, Boolean?, Boolean?, Boolean?) -> Unit
+) {
+    when (selectedTab) {
+        0 -> HiddenAppsTab(
+            apps = apps,
+            hiddenPackages = preferences.hiddenPackages,
+            accentColor = accentColor,
+            onUnhide = onUnhidePackage,
+            onHide = onHidePackage
+        )
+        1 -> MediaVaultTab(
+            items = vaultMedia,
+            accentColor = accentColor,
+            onImportMedia = onImportMedia,
+            onLoadPreviewBitmap = onLoadPreviewBitmap,
+            onDeleteItem = onDeleteMedia,
+            onExportVault = onExportVault,
+            onImportVault = onImportVault
+        )
+        2 -> RecoveryTab(
+            vaultState = vaultState,
+            generatedRecoveryKey = generatedRecoveryKey,
+            accentColor = accentColor,
+            onRegenerateKey = onRegenerateRecoveryKey,
+            onSaveHint = onSaveContactHint,
+            onExportBackup = onExportRecoveryBackup
+        )
+        3 -> HardeningTab(
+            vaultState = vaultState,
+            intruderLogs = intruderLogs,
+            accentColor = accentColor,
+            onUpdateHardening = onUpdateHardening
+        )
     }
 }
 

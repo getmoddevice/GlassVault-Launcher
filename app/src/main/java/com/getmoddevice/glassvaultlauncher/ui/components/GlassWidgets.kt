@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +52,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -59,15 +61,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
-import com.getmoddevice.glassvaultlauncher.R
 import com.getmoddevice.glassvaultlauncher.data.icons.GlassIconEngine
+import com.getmoddevice.glassvaultlauncher.data.icons.GlassIconPalette
 import com.getmoddevice.glassvaultlauncher.domain.model.AppLanguage
 import com.getmoddevice.glassvaultlauncher.domain.model.AppOverride
 import com.getmoddevice.glassvaultlauncher.domain.model.ClockStyle
@@ -149,96 +150,115 @@ fun GlassAppIcon(
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val radius = CornerRadius(this.size.width * 0.28f, this.size.height * 0.28f)
-            drawRoundRect(
-                color = Color(palette.shadowArgb),
-                topLeft = Offset(2f, 6f),
-                size = Size(this.size.width - 4f, this.size.height - 4f),
-                cornerRadius = radius
-            )
-            drawRoundRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(palette.baseTopArgb), Color(palette.baseBottomArgb)),
-                    start = Offset(0f, 0f),
-                    end = Offset(this.size.width, this.size.height)
-                ),
-                cornerRadius = radius
-            )
-            val sheenX = this.size.width * (0.28f + effectiveRoll * 0.015f)
-            val sheenY = this.size.height * (0.22f - effectivePitch * 0.015f)
-            drawRoundRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.45f), Color.Transparent),
-                    center = Offset(sheenX, sheenY),
-                    radius = this.size.width * 0.65f
-                ),
-                cornerRadius = radius
-            )
-            drawRoundRect(
-                color = Color(palette.rimGlowArgb),
-                style = Stroke(width = if (activeStyle == IconPackStyle.NEON_RIM) 4f else 2.4f),
-                cornerRadius = radius
-            )
-            drawRoundRect(
-                color = Color(palette.innerBevelArgb),
-                topLeft = Offset(3f, 3f),
-                size = Size(this.size.width - 6f, this.size.height - 6f),
-                style = Stroke(width = 1.2f),
-                cornerRadius = CornerRadius(this.size.width * 0.25f, this.size.height * 0.25f)
-            )
-        }
-
-        val disguise = override?.disguisePreset ?: DisguisePreset.NONE
-        if (disguise != DisguisePreset.NONE) {
-            val glyph = when (disguise) {
-                DisguisePreset.NOTES -> GlassIcons.EditNote
-                DisguisePreset.CALCULATOR -> GlassIcons.Calculate
-                DisguisePreset.CLOCK -> GlassIcons.AccessTime
-                DisguisePreset.NONE -> Icons.Rounded.Lock
-            }
-            Icon(
-                imageVector = glyph,
-                contentDescription = disguise.id,
-                tint = Color(palette.glyphTintArgb),
-                modifier = Modifier.size(size * 0.52f)
-            )
-        } else if (iconBitmap != null) {
-            Image(
-                bitmap = iconBitmap,
-                contentDescription = packageName,
-                modifier = Modifier
-                    .size(size * 0.64f)
-                    .clip(RoundedCornerShape(14.dp)),
-                contentScale = ContentScale.Fit
-            )
-        } else {
-            Text(
-                text = packageName.substringAfterLast('.').take(2).uppercase(),
-                color = Color(palette.glyphTintArgb),
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
-        }
-
+        GlassIconSurface(palette, activeStyle, effectivePitch, effectiveRoll)
+        GlassIconGlyph(packageName, iconBitmap, override, palette.glyphTintArgb, size)
         if (unreadCount > 0) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .clip(CircleShape)
-                    .background(Color(0xFFEF4444))
-                    .border(1.dp, Color.White, CircleShape)
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (unreadCount > 99) "99+" else unreadCount.toString(),
-                    color = Color.White,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            GlassUnreadBadge(unreadCount)
         }
+    }
+}
+
+@Composable
+private fun GlassIconSurface(palette: GlassIconPalette, style: IconPackStyle, pitch: Float, roll: Float) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val radius = CornerRadius(size.width * 0.28f, size.height * 0.28f)
+        drawRoundRect(
+            color = Color(palette.shadowArgb),
+            topLeft = Offset(2f, 6f),
+            size = Size(size.width - 4f, size.height - 4f),
+            cornerRadius = radius
+        )
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(palette.baseTopArgb), Color(palette.baseBottomArgb)),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height)
+            ),
+            cornerRadius = radius
+        )
+        val sheen = Offset(
+            size.width * (0.28f + roll * 0.015f),
+            size.height * (0.22f - pitch * 0.015f)
+        )
+        drawRoundRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.White.copy(alpha = 0.45f), Color.Transparent),
+                center = sheen,
+                radius = size.width * 0.65f
+            ),
+            cornerRadius = radius
+        )
+        drawRoundRect(
+            color = Color(palette.rimGlowArgb),
+            style = Stroke(width = if (style == IconPackStyle.NEON_RIM) 4f else 2.4f),
+            cornerRadius = radius
+        )
+        drawRoundRect(
+            color = Color(palette.innerBevelArgb),
+            topLeft = Offset(3f, 3f),
+            size = Size(size.width - 6f, size.height - 6f),
+            style = Stroke(width = 1.2f),
+            cornerRadius = CornerRadius(size.width * 0.25f, size.height * 0.25f)
+        )
+    }
+}
+
+@Composable
+private fun GlassIconGlyph(
+    packageName: String,
+    iconBitmap: ImageBitmap?,
+    override: AppOverride?,
+    glyphTint: Long,
+    size: Dp
+) {
+    val disguise = override?.disguisePreset ?: DisguisePreset.NONE
+    if (disguise != DisguisePreset.NONE) {
+        val glyph = when (disguise) {
+            DisguisePreset.NOTES -> GlassIcons.EditNote
+            DisguisePreset.CALCULATOR -> GlassIcons.Calculate
+            DisguisePreset.CLOCK -> GlassIcons.AccessTime
+            DisguisePreset.NONE -> Icons.Rounded.Lock
+        }
+        Icon(
+            imageVector = glyph,
+            contentDescription = disguise.id,
+            tint = Color(glyphTint),
+            modifier = Modifier.size(size * 0.52f)
+        )
+    } else if (iconBitmap != null) {
+        Image(
+            bitmap = iconBitmap,
+            contentDescription = packageName,
+            modifier = Modifier.size(size * 0.64f).clip(RoundedCornerShape(14.dp)),
+            contentScale = ContentScale.Fit
+        )
+    } else {
+        Text(
+            text = packageName.substringAfterLast('.').take(2).uppercase(),
+            color = Color(glyphTint),
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.GlassUnreadBadge(count: Int) {
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .clip(CircleShape)
+            .background(Color(0xFFEF4444))
+            .border(1.dp, Color.White, CircleShape)
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (count > 99) "99+" else count.toString(),
+            color = Color.White,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -286,46 +306,33 @@ fun WallpaperBackground(
         Modifier
     }
 
+    WallpaperLayers(
+        meshPreset = meshPreset,
+        bitmap = decodedBitmap,
+        blurModifier = blurMod,
+        isDark = isDark,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun WallpaperLayers(
+    meshPreset: MeshPreset,
+    bitmap: Bitmap?,
+    blurModifier: Modifier,
+    isDark: Boolean,
+    modifier: Modifier
+) {
     Box(modifier = modifier.fillMaxSize()) {
-        val bmp = decodedBitmap
-        if (bmp != null) {
+        if (bitmap != null) {
             Image(
-                bitmap = bmp.asImageBitmap(),
+                bitmap = bitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(blurMod)
+                modifier = Modifier.fillMaxSize().then(blurModifier)
             )
         } else {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(blurMod)
-            ) {
-                val base = Color(meshPreset.primaryHex)
-                val accent1 = Color(meshPreset.secondaryHex)
-                val accent2 = Color(meshPreset.tertiaryHex)
-                drawRect(color = base)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(accent1.copy(alpha = 0.72f), Color.Transparent),
-                        center = Offset(size.width * 0.2f, size.height * 0.25f),
-                        radius = size.width * 0.85f
-                    ),
-                    center = Offset(size.width * 0.2f, size.height * 0.25f),
-                    radius = size.width * 0.85f
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(accent2.copy(alpha = 0.62f), Color.Transparent),
-                        center = Offset(size.width * 0.82f, size.height * 0.68f),
-                        radius = size.width * 0.80f
-                    ),
-                    center = Offset(size.width * 0.82f, size.height * 0.68f),
-                    radius = size.width * 0.80f
-                )
-            }
+            WallpaperMesh(meshPreset, blurModifier)
         }
         Box(
             modifier = Modifier
@@ -333,6 +340,34 @@ fun WallpaperBackground(
                 .background(
                     if (isDark) Color.Black.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.14f)
                 )
+        )
+    }
+}
+
+@Composable
+private fun WallpaperMesh(meshPreset: MeshPreset, blurModifier: Modifier) {
+    Canvas(modifier = Modifier.fillMaxSize().then(blurModifier)) {
+        val base = Color(meshPreset.primaryHex)
+        val accent1 = Color(meshPreset.secondaryHex)
+        val accent2 = Color(meshPreset.tertiaryHex)
+        drawRect(color = base)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(accent1.copy(alpha = 0.72f), Color.Transparent),
+                center = Offset(size.width * 0.2f, size.height * 0.25f),
+                radius = size.width * 0.85f
+            ),
+            center = Offset(size.width * 0.2f, size.height * 0.25f),
+            radius = size.width * 0.85f
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(accent2.copy(alpha = 0.62f), Color.Transparent),
+                center = Offset(size.width * 0.82f, size.height * 0.68f),
+                radius = size.width * 0.80f
+            ),
+            center = Offset(size.width * 0.82f, size.height * 0.68f),
+            radius = size.width * 0.80f
         )
     }
 }
@@ -347,206 +382,163 @@ fun ClockWidget(style: ClockStyle, language: AppLanguage, accentColor: Color, mo
         }
     }
 
-    val (timeStr, dateStr) = remember(nowMs / 1000L, language) {
+    val (time, date) = remember(nowMs / 1000L, language) {
         LocaleTimeFormatter.formatClock(nowMs, language)
     }
-    val parts = timeStr.split(":")
-    val hh = parts.getOrElse(0) { "12" }
-    val mm = parts.getOrElse(1) { "00" }
-
+    val timeParts = time.split(":")
+    val hours = timeParts.getOrElse(0) { "12" }
+    val minutes = timeParts.getOrElse(1) { "00" }
     when (style) {
-        ClockStyle.GLASS_STACKED -> {
-            GlassCard(
-                modifier = modifier.fillMaxWidth(),
-                accentBorder = accentColor.copy(alpha = 0.45f)
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    Text(
-                        text = hh,
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = accentColor,
-                        lineHeight = 48.sp
-                    )
-                    Text(
-                        text = mm,
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.Light,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 48.sp
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = dateStr,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+        ClockStyle.GLASS_STACKED -> StackedClock(date, hours, minutes, accentColor, modifier)
+        ClockStyle.MINIMAL_PILL -> MinimalPillClock(time, date, accentColor, modifier)
+        ClockStyle.ANALOG_CHRONO -> AnalogClock(time, date, nowMs, accentColor, modifier)
+        ClockStyle.EDITORIAL_SPLIT -> EditorialClock(hours, minutes, date, accentColor, modifier)
+        ClockStyle.DIGITAL_MATRIX -> DigitalClock(time, date, accentColor, modifier)
+    }
+}
+
+@Composable
+private fun StackedClock(date: String, hours: String, minutes: String, accentColor: Color, modifier: Modifier) {
+    GlassCard(modifier = modifier.fillMaxWidth(), accentBorder = accentColor.copy(alpha = 0.45f)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(hours, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, color = accentColor, lineHeight = 48.sp)
+            Text(
+                minutes,
+                fontSize = 48.sp,
+                fontWeight = FontWeight.Light,
+                color = MaterialTheme.colorScheme.onSurface,
+                lineHeight = 48.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun MinimalPillClock(time: String, date: String, accentColor: Color, modifier: Modifier) {
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = 50.dp,
+        accentBorder = accentColor.copy(alpha = 0.45f)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(time, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Surface(color = accentColor.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
+                Text(
+                    date,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = accentColor
+                )
             }
         }
-        ClockStyle.MINIMAL_PILL -> {
-            GlassCard(
-                modifier = modifier.fillMaxWidth(),
-                cornerRadius = 50.dp,
-                accentBorder = accentColor.copy(alpha = 0.45f)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = timeStr,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Surface(
-                        color = accentColor.copy(alpha = 0.18f),
-                        shape = RoundedCornerShape(50)
-                    ) {
-                        Text(
-                            text = dateStr,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = accentColor
-                        )
-                    }
-                }
+    }
+}
+
+@Composable
+private fun AnalogClock(time: String, date: String, nowMs: Long, accentColor: Color, modifier: Modifier) {
+    val calendar = remember(nowMs) { Calendar.getInstance().apply { timeInMillis = nowMs } }
+    val hours = calendar.get(Calendar.HOUR)
+    val minutes = calendar.get(Calendar.MINUTE)
+    val seconds = calendar.get(Calendar.SECOND)
+    GlassCard(modifier = modifier.fillMaxWidth(), accentBorder = accentColor.copy(alpha = 0.45f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AnalogClockFace(hours, minutes, seconds, accentColor)
+            Spacer(Modifier.width(16.dp))
+            Column {
+                Text(time, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(date, style = MaterialTheme.typography.bodyMedium, color = accentColor)
             }
         }
-        ClockStyle.ANALOG_CHRONO -> {
-            val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
-            val hours = cal.get(Calendar.HOUR)
-            val mins = cal.get(Calendar.MINUTE)
-            val secs = cal.get(Calendar.SECOND)
-            GlassCard(
-                modifier = modifier.fillMaxWidth(),
-                accentBorder = accentColor.copy(alpha = 0.45f)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Canvas(modifier = Modifier.size(74.dp)) {
-                        val r = size.minDimension / 2f
-                        val c = center
-                        drawCircle(color = accentColor.copy(alpha = 0.18f), radius = r)
-                        drawCircle(color = accentColor, radius = r, style = Stroke(3f))
-                        val hAngle = ((hours + mins / 60f) * 30f - 90f) * (PI / 180f)
-                        val mAngle = (mins * 6f - 90f) * (PI / 180f)
-                        val sAngle = (secs * 6f - 90f) * (PI / 180f)
-                        drawLine(
-                            color = Color.White,
-                            start = c,
-                            end = Offset(
-                                c.x + (r * 0.5f * cos(hAngle)).toFloat(),
-                                c.y + (r * 0.5f * sin(hAngle)).toFloat()
-                            ),
-                            strokeWidth = 5f,
-                            cap = StrokeCap.Round
-                        )
-                        drawLine(
-                            color = accentColor,
-                            start = c,
-                            end = Offset(
-                                c.x + (r * 0.75f * cos(mAngle)).toFloat(),
-                                c.y + (r * 0.75f * sin(mAngle)).toFloat()
-                            ),
-                            strokeWidth = 3.5f,
-                            cap = StrokeCap.Round
-                        )
-                        drawLine(
-                            color = Color(0xFFFB7185),
-                            start = c,
-                            end = Offset(
-                                c.x + (r * 0.85f * cos(sAngle)).toFloat(),
-                                c.y + (r * 0.85f * sin(sAngle)).toFloat()
-                            ),
-                            strokeWidth = 2f,
-                            cap = StrokeCap.Round
-                        )
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Column {
-                        Text(
-                            text = timeStr,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = dateStr,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = accentColor
-                        )
-                    }
-                }
+    }
+}
+
+@Composable
+private fun AnalogClockFace(hours: Int, minutes: Int, seconds: Int, accentColor: Color) {
+    Canvas(modifier = Modifier.size(74.dp)) {
+        val radius = size.minDimension / 2f
+        val centerPoint = center
+        drawCircle(color = accentColor.copy(alpha = 0.18f), radius = radius)
+        drawCircle(color = accentColor, radius = radius, style = Stroke(3f))
+        drawClockHand(centerPoint, radius * 0.5f, ((hours + minutes / 60f) * 30f - 90f), Color.White, 5f)
+        drawClockHand(centerPoint, radius * 0.75f, minutes * 6f - 90f, accentColor, 3.5f)
+        drawClockHand(centerPoint, radius * 0.85f, seconds * 6f - 90f, Color(0xFFFB7185), 2f)
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawClockHand(
+    centerPoint: Offset,
+    length: Float,
+    degrees: Float,
+    color: Color,
+    strokeWidth: Float
+) {
+    val angle = degrees * (PI / 180f)
+    drawLine(
+        color = color,
+        start = centerPoint,
+        end = Offset(
+            centerPoint.x + (length * cos(angle)).toFloat(),
+            centerPoint.y + (length * sin(angle)).toFloat()
+        ),
+        strokeWidth = strokeWidth,
+        cap = StrokeCap.Round
+    )
+}
+
+@Composable
+private fun EditorialClock(hours: String, minutes: String, date: String, accentColor: Color, modifier: Modifier) {
+    GlassCard(modifier = modifier.fillMaxWidth(), accentBorder = accentColor.copy(alpha = 0.45f)) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    hours,
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    ":",
+                    fontSize = 48.sp,
+                    fontWeight = FontWeight.Thin,
+                    color = accentColor,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                Text(minutes, fontSize = 54.sp, fontWeight = FontWeight.Thin, color = accentColor)
             }
+            Text(date, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        ClockStyle.EDITORIAL_SPLIT -> {
-            GlassCard(
-                modifier = modifier.fillMaxWidth(),
-                accentBorder = accentColor.copy(alpha = 0.45f)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = hh,
-                            fontSize = 54.sp,
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = ":",
-                            fontSize = 48.sp,
-                            fontWeight = FontWeight.Thin,
-                            color = accentColor,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                        Text(
-                            text = mm,
-                            fontSize = 54.sp,
-                            fontWeight = FontWeight.Thin,
-                            color = accentColor
-                        )
-                    }
-                    Text(
-                        text = dateStr,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-        ClockStyle.DIGITAL_MATRIX -> {
-            GlassCard(
-                modifier = modifier.fillMaxWidth(),
-                accentBorder = accentColor.copy(alpha = 0.55f)
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = timeStr,
-                        fontSize = 44.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor
-                    )
-                    Text(
-                        text = dateStr,
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+    }
+}
+
+@Composable
+private fun DigitalClock(time: String, date: String, accentColor: Color, modifier: Modifier) {
+    GlassCard(modifier = modifier.fillMaxWidth(), accentBorder = accentColor.copy(alpha = 0.55f)) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text(
+                time,
+                fontSize = 44.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = accentColor
+            )
+            Text(
+                date,
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -623,37 +615,6 @@ fun LockAnimationOverlay(
             )
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 56.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            ClockWidget(
-                style = clockStyle,
-                language = language,
-                accentColor = accentColor
-            )
-
-            Surface(
-                shape = CircleShape,
-                color = accentColor.copy(alpha = 0.22f),
-                modifier = Modifier.border(1.dp, accentColor, CircleShape)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = accentColor)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "${stringResource(R.string.tap_to_lock)} • ${animationStyle.id.uppercase()}",
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
+        LockAnimationContent(clockStyle, language, accentColor, animationStyle)
     }
 }

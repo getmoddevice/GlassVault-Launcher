@@ -155,6 +155,48 @@ class VaultCryptoEngine(
     }
 
     /**
+     * Decrypts the legacy single-envelope local-media format incrementally without buffering the file.
+     */
+    fun decryptLegacyStream(input: InputStream, output: OutputStream, key: SecretKey): Long {
+        val dataIn = DataInputStream(BufferedInputStream(input, DEFAULT_CHUNK_SIZE))
+        val ivLength = dataIn.readInt()
+        require(ivLength in 12..32) { "Invalid legacy GCM IV length" }
+        val iv = ByteArray(ivLength).also { dataIn.readFully(it) }
+        val ciphertextLength = dataIn.readInt()
+        require(ciphertextLength >= 16) { "Invalid legacy ciphertext length" }
+
+        val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+        val buffer = ByteArray(DEFAULT_CHUNK_SIZE)
+        var remaining = ciphertextLength
+        var totalPlainBytes = 0L
+        try {
+            while (remaining > 0) {
+                val count = minOf(buffer.size, remaining)
+                dataIn.readFully(buffer, 0, count)
+                val plaintext = cipher.update(buffer, 0, count)
+                if (plaintext != null) {
+                    output.write(plaintext)
+                    totalPlainBytes += plaintext.size
+                    Arrays.fill(plaintext, 0.toByte())
+                }
+                remaining -= count
+            }
+            val finalPlaintext = cipher.doFinal()
+            if (finalPlaintext.isNotEmpty()) {
+                output.write(finalPlaintext)
+                totalPlainBytes += finalPlaintext.size
+                Arrays.fill(finalPlaintext, 0.toByte())
+            }
+            require(dataIn.read() == -1) { "Unexpected trailing data in legacy encrypted media" }
+            output.flush()
+            return totalPlainBytes
+        } finally {
+            Arrays.fill(buffer, 0.toByte())
+        }
+    }
+
+    /**
      * Streaming chunked AES-256-GCM encryption (`GVS2` format).
      * Each 64 KB chunk uses an authenticated AAD containing chunk index + final flag,
      * preventing truncation, reordering, or tampering without loading entire files into RAM.

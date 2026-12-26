@@ -58,6 +58,12 @@ enum class LauncherRoute {
     SETTINGS
 }
 
+internal fun shouldSetVaultSecureFlag(route: LauncherRoute, enabled: Boolean): Boolean =
+    enabled && route == LauncherRoute.VAULT
+
+internal fun shouldHideVaultRecentsScreenshot(route: LauncherRoute, enabled: Boolean): Boolean =
+    enabled && route == LauncherRoute.VAULT
+
 class MainActivity : AppCompatActivity() {
 
     private val viewModel: LauncherViewModel by viewModels()
@@ -109,15 +115,15 @@ class MainActivity : AppCompatActivity() {
 
             // Scoped FLAG_SECURE: only block screenshots on Vault, NEVER globally on Home screen.
             LaunchedEffect(activeRoute, vaultState.flagSecureEnabled, vaultState.recentsBlurEnabled) {
-                val isVaultVisible = activeRoute == LauncherRoute.VAULT
-                val shouldSecure = vaultState.flagSecureEnabled && isVaultVisible
+                val shouldSecure = shouldSetVaultSecureFlag(activeRoute, vaultState.flagSecureEnabled)
                 if (shouldSecure) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    runCatching { setRecentsScreenshotEnabled(!(vaultState.recentsBlurEnabled && isVaultVisible)) }
+                    val hideScreenshot = shouldHideVaultRecentsScreenshot(activeRoute, vaultState.recentsBlurEnabled)
+                    runCatching { setRecentsScreenshotEnabled(!hideScreenshot) }
                 }
             }
 
