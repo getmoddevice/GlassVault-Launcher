@@ -5,7 +5,11 @@ import com.getmoddevice.glassvaultlauncher.domain.model.AppFolder
 import com.getmoddevice.glassvaultlauncher.domain.model.AppOverride
 import com.getmoddevice.glassvaultlauncher.domain.model.DisguisePreset
 import com.getmoddevice.glassvaultlauncher.domain.model.DockSlot
+import com.getmoddevice.glassvaultlauncher.domain.model.LauncherAppInfo
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherBackupPayload
+import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
+import com.getmoddevice.glassvaultlauncher.service.LoadedAppRecord
+import com.getmoddevice.glassvaultlauncher.ui.screens.filterLauncherApps
 import com.getmoddevice.glassvaultlauncher.ui.screens.fuzzyMatches
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -52,6 +56,34 @@ class LauncherFeaturesAndSerializationTest {
         assertTrue(fuzzyMatches("Calculator", "calc"))
         assertTrue(fuzzyMatches("Messaging", ""))
         assertFalse(fuzzyMatches("Camera", "xyz"))
+    }
+
+    @Test
+    fun hiddenAppsAreFilteredWhileVisibleLaunchComponentMetadataIsPreserved() {
+        val visible = LoadedAppRecord(
+            info = LauncherAppInfo(
+                packageName = "org.example.visible",
+                className = "org.example.visible.LaunchActivity",
+                label = "Visible App"
+            ),
+            drawable = null,
+            dominantHue = 210f
+        )
+        val hidden = LoadedAppRecord(
+            info = LauncherAppInfo(
+                packageName = "org.example.hidden",
+                className = "org.example.hidden.LaunchActivity",
+                label = "Hidden App"
+            ),
+            drawable = null,
+            dominantHue = 12f
+        )
+        val preferences = LauncherPreferences(hiddenPackages = setOf(hidden.info.packageName))
+
+        val result = filterLauncherApps(listOf(visible, hidden), preferences, query = "")
+
+        assertEquals(listOf(visible), result)
+        assertEquals("org.example.visible.LaunchActivity", result.single().info.className)
     }
 
     @Test

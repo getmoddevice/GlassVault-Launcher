@@ -78,8 +78,10 @@ import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
 import com.getmoddevice.glassvaultlauncher.domain.model.VaultMediaItem
 import com.getmoddevice.glassvaultlauncher.domain.model.VaultSecurityState
 import com.getmoddevice.glassvaultlauncher.service.BiometricAuthHelper
+import com.getmoddevice.glassvaultlauncher.service.InstalledAppsLoader
 import com.getmoddevice.glassvaultlauncher.service.LoadedAppRecord
 import com.getmoddevice.glassvaultlauncher.service.findFragmentActivity
+import com.getmoddevice.glassvaultlauncher.ui.components.GlassAppIcon
 import com.getmoddevice.glassvaultlauncher.ui.components.GlassIcons
 import com.getmoddevice.glassvaultlauncher.ui.theme.GlassCard
 import java.text.DateFormat
@@ -292,6 +294,7 @@ private fun VaultTabContent(
     when (selectedTab) {
         0 -> HiddenAppsTab(
             apps = apps,
+            preferences = preferences,
             hiddenPackages = preferences.hiddenPackages,
             accentColor = accentColor,
             onUnhide = onUnhidePackage,
@@ -629,64 +632,160 @@ private fun hitPatternNode(pos: Offset, size: IntSize): Int? {
 @Composable
 private fun HiddenAppsTab(
     apps: List<LoadedAppRecord>,
+    preferences: LauncherPreferences,
     hiddenPackages: Set<String>,
     accentColor: Color,
     onUnhide: (String) -> Unit,
     onHide: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    var searchQuery by remember { mutableStateOf("") }
+    val hiddenApps = remember(apps, hiddenPackages) {
+        apps.filter { it.info.packageName in hiddenPackages }
+    }
+    val appsToHide = remember(apps, hiddenPackages, searchQuery) {
+        apps.filter { record ->
+            record.info.packageName !in hiddenPackages &&
+                (searchQuery.isBlank() ||
+                    record.info.label.contains(searchQuery, ignoreCase = true) ||
+                    record.info.packageName.contains(searchQuery, ignoreCase = true))
+        }
+    }
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        GlassCard(accentBorder = Color(0xFFF59E0B).copy(alpha = 0.65f)) {
-            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Rounded.Warning, contentDescription = null, tint = Color(0xFFF59E0B))
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = stringResource(R.string.non_root_honest_note_title),
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF59E0B)
-                    )
-                    Text(
-                        text = stringResource(R.string.non_root_honest_note_body),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+        NonRootVaultNotice()
+        Text(stringResource(R.string.vault_tab_apps), style = MaterialTheme.typography.titleMedium)
+        if (hiddenApps.isEmpty()) {
+            Text(stringResource(R.string.no_hidden_apps), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            hiddenApps.forEach { record ->
+                HiddenAppRow(
+                    record = record,
+                    preferences = preferences,
+                    accentColor = accentColor,
+                    onOpen = {
+                        InstalledAppsLoader.launchApp(
+                            context,
+                            record.info.packageName,
+                            record.userHandle,
+                            record.info.className
+                        )
+                    },
+                    onUnhide = { onUnhide(record.info.packageName) }
+                )
             }
         }
-
-        apps.forEach { rec ->
-            val isHidden = hiddenPackages.contains(rec.info.packageName)
-            GlassCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(rec.info.label, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            rec.info.packageName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = {
-                        if (isHidden) onUnhide(rec.info.packageName) else onHide(rec.info.packageName)
-                    }) {
-                        Icon(
-                            imageVector = if (isHidden) GlassIcons.Visibility else GlassIcons.VisibilityOff,
-                            contentDescription = null,
-                            tint = if (isHidden) accentColor else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+        Text(stringResource(R.string.vault_all_apps_to_hide), style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(stringResource(R.string.search_apps_hint)) }
+        )
+        if (appsToHide.isEmpty()) {
+            Text(stringResource(R.string.no_apps_found), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            appsToHide.forEach { record ->
+                HideCandidateRow(
+                    record = record,
+                    preferences = preferences,
+                    accentColor = accentColor,
+                    onHide = { onHide(record.info.packageName) }
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun NonRootVaultNotice() {
+    GlassCard(accentBorder = Color(0xFFF59E0B).copy(alpha = 0.65f)) {
+        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Rounded.Warning, contentDescription = null, tint = Color(0xFFF59E0B))
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    stringResource(R.string.non_root_honest_note_title),
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFF59E0B)
+                )
+                Text(stringResource(R.string.non_root_honest_note_body), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HiddenAppRow(
+    record: LoadedAppRecord,
+    preferences: LauncherPreferences,
+    accentColor: Color,
+    onOpen: () -> Unit,
+    onUnhide: () -> Unit
+) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.3f)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AppIdentityRow(record, preferences)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                OutlinedButton(onClick = onOpen) { Text(stringResource(R.string.action_open)) }
+                Spacer(Modifier.width(8.dp))
+                OutlinedButton(onClick = onUnhide) { Text(stringResource(R.string.unhide_app)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HideCandidateRow(
+    record: LoadedAppRecord,
+    preferences: LauncherPreferences,
+    accentColor: Color,
+    onHide: () -> Unit
+) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.2f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppIdentityRow(record, preferences, Modifier.weight(1f))
+            OutlinedButton(onClick = onHide) { Text(stringResource(R.string.hide_in_vault)) }
+        }
+    }
+}
+
+@Composable
+private fun AppIdentityRow(
+    record: LoadedAppRecord,
+    preferences: LauncherPreferences,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        GlassAppIcon(
+            packageName = record.info.packageName,
+            drawable = record.drawable,
+            dominantHue = record.dominantHue,
+            packStyle = preferences.iconPackStyle,
+            override = preferences.appOverrides[record.info.packageName],
+            parallaxEnabled = false,
+            sensorPitch = 0f,
+            sensorRoll = 0f,
+            size = 48.dp
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(record.info.label, fontWeight = FontWeight.SemiBold)
+            Text(
+                record.info.packageName,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

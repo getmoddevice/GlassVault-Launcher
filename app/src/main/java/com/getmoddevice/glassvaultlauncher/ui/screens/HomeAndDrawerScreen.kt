@@ -74,8 +74,11 @@ fun HomeAndDrawerScreen(
         InstalledAppsLoader.launchApp(context, rec.info.packageName, rec.userHandle, rec.info.className)
     }
 
-    val visibleApps = remember(apps, preferences.hiddenPackages, preferences.appOverrides, query) {
-        filterLauncherApps(apps, preferences, query)
+    val unhiddenApps = remember(apps, preferences.hiddenPackages) {
+        apps.filterNot { it.info.packageName in preferences.hiddenPackages }
+    }
+    val visibleApps = remember(unhiddenApps, preferences.appOverrides, query) {
+        filterLauncherApps(unhiddenApps, preferences, query)
     }
 
     if (isDrawerMode) {
@@ -98,7 +101,7 @@ fun HomeAndDrawerScreen(
         )
     } else {
         HomeModeView(
-            apps = apps,
+            apps = unhiddenApps,
             preferences = preferences,
             unreadBadges = unreadBadges,
             accentColor = accentColor,
@@ -123,7 +126,7 @@ fun HomeAndDrawerScreen(
         dockEditRole = dockEditRole,
         openFolder = openFolder,
         showCreateFolder = showCreateFolder,
-        apps = apps,
+        apps = unhiddenApps,
         preferences = preferences,
         unreadBadges = unreadBadges,
         accentColor = accentColor,
@@ -143,7 +146,7 @@ fun HomeAndDrawerScreen(
     )
 }
 
-private fun filterLauncherApps(
+internal fun filterLauncherApps(
     apps: List<LoadedAppRecord>,
     preferences: LauncherPreferences,
     query: String

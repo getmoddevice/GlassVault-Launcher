@@ -29,6 +29,9 @@
     <string name="disguise_clock">Clock</string>
     <string name="hide_in_vault">Hide in Vault</string>
     <string name="unhide_app">Unhide App</string>
+    <string name="action_open">Open</string>
+    <string name="no_hidden_apps">No apps are hidden</string>
+    <string name="vault_all_apps_to_hide">All apps to hide</string>
     <string name="save_override">Save Override</string>
     <string name="reset_override">Reset</string>
 

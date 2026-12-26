@@ -571,7 +571,10 @@ private fun DockSlotItem(
             .combinedClickable(
                 onClick = {
                     runCatching {
-                        if (record != null) onAppClick(record) else launchDockRole(context, slot.role)
+                        when {
+                            record != null -> onAppClick(record)
+                            slot.packageName == null -> launchDockRole(context, slot.role)
+                        }
                     }
                 },
                 onLongClick = { onEditDockRole(slot.role) }
