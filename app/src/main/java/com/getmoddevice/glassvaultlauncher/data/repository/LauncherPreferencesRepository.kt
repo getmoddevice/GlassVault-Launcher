@@ -47,7 +47,10 @@ class LauncherPreferencesRepository(
     private val crypto: VaultCryptoEngine = VaultCryptoEngine()
 ) {
     private val store = context.glassVaultDataStore
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     val preferencesFlow: Flow<LauncherPreferences> = store.data.map { prefs ->
         LauncherPreferences(
@@ -127,10 +130,14 @@ class LauncherPreferencesRepository(
     suspend fun setDrawerLayoutMode(mode: DrawerLayoutMode) = store.edit { it[KEY_DRAWER_LAYOUT] = mode.id }
     suspend fun setDoubleTapLockEnabled(enabled: Boolean) = store.edit { it[KEY_DOUBLE_TAP_LOCK] = enabled }
     suspend fun setOnboardingCompleted(done: Boolean) = store.edit { it[KEY_ONBOARDING_DONE] = done }
-    suspend fun setDockSlots(slots: List<DockSlot>) = store.edit { it[KEY_DOCK_SLOTS_JSON] = json.encodeToString(slots) }
-    suspend fun setHomeWidgets(widgets: List<String>) = store.edit { it[KEY_HOME_WIDGETS_JSON] = json.encodeToString(widgets) }
-    suspend fun setFolders(folders: List<AppFolder>) = store.edit { it[KEY_FOLDERS_JSON] = json.encodeToString(folders) }
-    suspend fun setRecentPackages(recent: List<String>) = store.edit { it[KEY_RECENT_PACKAGES_JSON] = json.encodeToString(recent.take(12)) }
+    suspend fun setDockSlots(slots: List<DockSlot>) =
+        store.edit { it[KEY_DOCK_SLOTS_JSON] = json.encodeToString(slots) }
+    suspend fun setHomeWidgets(widgets: List<String>) =
+        store.edit { it[KEY_HOME_WIDGETS_JSON] = json.encodeToString(widgets) }
+    suspend fun setFolders(folders: List<AppFolder>) =
+        store.edit { it[KEY_FOLDERS_JSON] = json.encodeToString(folders) }
+    suspend fun setRecentPackages(recent: List<String>) =
+        store.edit { it[KEY_RECENT_PACKAGES_JSON] = json.encodeToString(recent.take(12)) }
     suspend fun setCustomAppFilterXml(xml: String) = store.edit { it[KEY_CUSTOM_APPFILTER_XML] = xml }
 
     suspend fun setPackageHidden(packageName: String, hidden: Boolean) {
@@ -244,6 +251,7 @@ class LauncherPreferencesRepository(
             val bytes = json.encodeToString(payload).toByteArray(StandardCharsets.UTF_8)
             context.contentResolver.openOutputStream(destUri)?.use { out ->
                 crypto.packPortableVaultStream(ByteArrayInputStream(bytes), out, passphrase)
+                Unit
             } ?: error("Cannot write backup destination")
         }
     }

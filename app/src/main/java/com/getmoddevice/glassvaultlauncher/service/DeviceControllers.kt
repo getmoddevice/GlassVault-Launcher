@@ -139,7 +139,12 @@ object InstalledAppsLoader {
             .sortedBy { it.info.label.lowercase() }
     }
 
-    fun launchApp(context: Context, packageName: String, userHandle: UserHandle? = null, className: String? = null): Boolean {
+    fun launchApp(
+        context: Context,
+        packageName: String,
+        userHandle: UserHandle? = null,
+        className: String? = null
+    ): Boolean {
         return runCatching {
             val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
             if (launcherApps != null && userHandle != null && !className.isNullOrBlank()) {
@@ -342,7 +347,9 @@ class SystemControlManager(private val context: Context) {
         }.getOrDefault(false)
     }
 
-    suspend fun applySystemWallpaper(uriString: String, lockScreen: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun applySystemWallpaper(uriString: String, lockScreen: Boolean): Result<Unit> = withContext(
+        Dispatchers.IO
+    ) {
         runCatching {
             val uri = Uri.parse(uriString)
             val bitmap = decodeSampledBitmap(context, uri, maxWidth = 1440, maxHeight = 2560)
@@ -351,6 +358,7 @@ class SystemControlManager(private val context: Context) {
                 val wm = WallpaperManager.getInstance(context)
                 val flags = if (lockScreen) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
                 wm.setBitmap(bitmap, null, true, flags)
+                Unit
             } finally {
                 bitmap.recycle()
             }

@@ -243,9 +243,18 @@ fun HomeAndDrawerScreen(
             folders = preferences.folders,
             accentColor = accentColor,
             onDismiss = { editingApp = null },
-            onSave = { override -> onSaveOverride(override); editingApp = null },
-            onReset = { onClearOverride(target.info.packageName); editingApp = null },
-            onHideInVault = { onHidePackage(target.info.packageName); editingApp = null },
+            onSave = { override ->
+                onSaveOverride(override)
+                editingApp = null
+            },
+            onReset = {
+                onClearOverride(target.info.packageName)
+                editingApp = null
+            },
+            onHideInVault = {
+                onHidePackage(target.info.packageName)
+                editingApp = null
+            },
             onPinToDock = {
                 onUpdateDockSlot(preferences.dockSlots.firstOrNull()?.role ?: "dialer", target.info.packageName)
                 editingApp = null
@@ -269,7 +278,10 @@ fun HomeAndDrawerScreen(
             apps = apps,
             accentColor = accentColor,
             onDismiss = { dockEditRole = null },
-            onPick = { pkg -> onUpdateDockSlot(role, pkg); dockEditRole = null }
+            onPick = { pkg ->
+                onUpdateDockSlot(role, pkg)
+                dockEditRole = null
+            }
         )
     }
 
@@ -350,46 +362,50 @@ private fun HomeModeView(
         onUpdateHomeWidgets(encodeWidgets(next))
     }
 
-    val bindWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data
-        val appWidgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
-        pendingWidgetId = -1
-        if (appWidgetId == -1) return@rememberLauncherForActivityResult
-        if (result.resultCode == Activity.RESULT_OK) {
-            finalizeWidget(appWidgetId)
-        } else {
-            runCatching { appWidgetHost.deleteAppWidgetId(appWidgetId) }
-        }
-    }
-
-    val pickWidgetLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data
-        val appWidgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
-        if (appWidgetId == -1) return@rememberLauncherForActivityResult
-        if (result.resultCode != Activity.RESULT_OK) {
-            runCatching { appWidgetHost.deleteAppWidgetId(appWidgetId) }
+    val bindWidgetLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val data = result.data
+            val appWidgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
             pendingWidgetId = -1
-            return@rememberLauncherForActivityResult
-        }
-        val info = appWidgetManager.getAppWidgetInfo(appWidgetId)
-        if (info == null) {
-            val provider = data?.getParcelableExtra<android.content.ComponentName>(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER)
-            if (provider != null) {
-                val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider)
-                }
-                bindWidgetLauncher.launch(bind)
+            if (appWidgetId == -1) return@rememberLauncherForActivityResult
+            if (result.resultCode == Activity.RESULT_OK) {
+                finalizeWidget(appWidgetId)
             } else {
                 runCatching { appWidgetHost.deleteAppWidgetId(appWidgetId) }
-                pendingWidgetId = -1
-                onWidgetError()
             }
-            return@rememberLauncherForActivityResult
         }
-        pendingWidgetId = -1
-        finalizeWidget(appWidgetId)
-    }
+
+    val pickWidgetLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val data = result.data
+            val appWidgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
+            if (appWidgetId == -1) return@rememberLauncherForActivityResult
+            if (result.resultCode != Activity.RESULT_OK) {
+                runCatching { appWidgetHost.deleteAppWidgetId(appWidgetId) }
+                pendingWidgetId = -1
+                return@rememberLauncherForActivityResult
+            }
+            val info = appWidgetManager.getAppWidgetInfo(appWidgetId)
+            if (info == null) {
+                val provider = data?.getParcelableExtra<android.content.ComponentName>(
+                    AppWidgetManager.EXTRA_APPWIDGET_PROVIDER
+                )
+                if (provider != null) {
+                    val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider)
+                    }
+                    bindWidgetLauncher.launch(bind)
+                } else {
+                    runCatching { appWidgetHost.deleteAppWidgetId(appWidgetId) }
+                    pendingWidgetId = -1
+                    onWidgetError()
+                }
+                return@rememberLauncherForActivityResult
+            }
+            pendingWidgetId = -1
+            finalizeWidget(appWidgetId)
+        }
 
     fun requestAddWidget() {
         runCatching {
@@ -435,9 +451,18 @@ private fun HomeModeView(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(folder.name, color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    folder.name,
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                                 Spacer(Modifier.width(6.dp))
-                                Text("${folder.packageNames.size}", color = accentColor, style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    "${folder.packageNames.size}",
+                                    color = accentColor,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
                             }
                         }
                     }
@@ -452,11 +477,15 @@ private fun HomeModeView(
                         var totalY = 0f
                         var totalX = 0f
                         detectDragGestures(
-                            onDragStart = { totalY = 0f; totalX = 0f },
+                            onDragStart = {
+                                totalY = 0f
+                                totalX = 0f
+                            },
                             onDragEnd = {
                                 if (abs(totalY) > abs(totalX)) {
-                                    if (totalY < -140f) onOpenDrawer()
-                                    else if (totalY > 180f) onOpenVault()
+                                    if (totalY < -140f) {
+                                        onOpenDrawer()
+                                    } else if (totalY > 180f) onOpenVault()
                                 }
                             }
                         ) { change, drag ->
@@ -502,7 +531,11 @@ private fun HomeModeView(
                                 Column(Modifier.padding(12.dp)) {
                                     Text(w.label, color = Color(0xFFF8FAFC), fontWeight = FontWeight.SemiBold)
                                     Spacer(Modifier.height(6.dp))
-                                    Text(stringResource(R.string.no_widgets), color = Color(0xFFCBD5E1), style = MaterialTheme.typography.labelSmall)
+                                    Text(
+                                        stringResource(R.string.no_widgets),
+                                        color = Color(0xFFCBD5E1),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
                                 }
                             }
                             Box(
@@ -534,7 +567,13 @@ private fun HomeModeView(
                                     },
                                     color = Color.White.copy(alpha = 0.14f),
                                     shape = CircleShape
-                                ) { Text("−", color = Color.White, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)) }
+                                ) {
+                                    Text(
+                                        "−",
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    )
+                                }
                                 Surface(
                                     onClick = {
                                         val next = widgets.toMutableList()
@@ -544,7 +583,13 @@ private fun HomeModeView(
                                     },
                                     color = Color.White.copy(alpha = 0.14f),
                                     shape = CircleShape
-                                ) { Text("+", color = Color.White, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)) }
+                                ) {
+                                    Text(
+                                        "+",
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    )
+                                }
                                 Surface(
                                     onClick = {
                                         val next = widgets.toMutableList()
@@ -554,7 +599,14 @@ private fun HomeModeView(
                                     },
                                     color = Color.White.copy(alpha = 0.14f),
                                     shape = CircleShape
-                                ) { Text("OK", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)) }
+                                ) {
+                                    Text(
+                                        "OK",
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    )
+                                }
                                 Surface(
                                     onClick = {
                                         runCatching { appWidgetHost.deleteAppWidgetId(w.id) }
@@ -564,7 +616,13 @@ private fun HomeModeView(
                                     },
                                     color = Color(0x44FB7185),
                                     shape = CircleShape
-                                ) { Text("×", color = Color.White, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)) }
+                                ) {
+                                    Text(
+                                        "×",
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -596,7 +654,11 @@ private fun HomeModeView(
                         ) {
                             Icon(Icons.Rounded.Add, null, tint = accentColor, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.add_widget), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                stringResource(R.string.add_widget),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
                     }
                 }
@@ -632,7 +694,11 @@ private fun DockRow(
     onEditDockRole: (String) -> Unit
 ) {
     val context = LocalContext.current
-    GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 28.dp, accentBorder = accentColor.copy(alpha = 0.35f)) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 28.dp,
+        accentBorder = accentColor.copy(alpha = 0.35f)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -650,10 +716,27 @@ private fun DockRow(
                                 runCatching {
                                     when {
                                         rec != null -> onAppClick(rec)
-                                        slot.role == "dialer" -> context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                        slot.role == "messages" -> context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                        slot.role == "browser" -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                        slot.role == "camera" -> context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                        slot.role == "dialer" -> context.startActivity(
+                                            Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                        slot.role == "messages" -> context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_MAIN
+                                            ).addCategory(
+                                                Intent.CATEGORY_APP_MESSAGING
+                                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                        slot.role == "browser" -> context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://")
+                                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                        slot.role == "camera" -> context.startActivity(
+                                            Intent(
+                                                MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA
+                                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
                                     }
                                 }
                             },
@@ -686,7 +769,13 @@ private fun DockRow(
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        label,
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             val drawerLabel = stringResource(R.string.nav_drawer)
@@ -759,23 +848,45 @@ private fun DrawerModeView(
             Spacer(Modifier.width(8.dp))
             val closeLabel = stringResource(R.string.action_close)
             Surface(onClick = onClose, shape = CircleShape, color = Color.White.copy(alpha = 0.12f)) {
-                Icon(Icons.Rounded.Close, contentDescription = closeLabel, tint = Color.White, modifier = Modifier.padding(10.dp))
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = closeLabel,
+                    tint = Color.White,
+                    modifier = Modifier.padding(10.dp)
+                )
             }
         }
         Spacer(Modifier.height(8.dp))
 
         // Universal quick actions when searching or browsing
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            FilterChip(selected = filterTab == 0, onClick = { filterTab = 0 }, label = { Text(stringResource(R.string.drawer_tab_all)) })
-            FilterChip(selected = filterTab == 1, onClick = { filterTab = 1 }, label = { Text(stringResource(R.string.drawer_tab_recent)) })
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState())
+        ) {
+            FilterChip(selected = filterTab == 0, onClick = {
+                filterTab = 0
+            }, label = { Text(stringResource(R.string.drawer_tab_all)) })
+            FilterChip(selected = filterTab == 1, onClick = {
+                filterTab = 1
+            }, label = { Text(stringResource(R.string.drawer_tab_recent)) })
             if (hasWorkApps) {
-                FilterChip(selected = filterTab == 2, onClick = { filterTab = 2 }, label = { Text(stringResource(R.string.drawer_tab_work)) })
+                FilterChip(selected = filterTab == 2, onClick = {
+                    filterTab = 2
+                }, label = { Text(stringResource(R.string.drawer_tab_work)) })
             }
             if (query.contains("vault", ignoreCase = true) || query.contains("hide", ignoreCase = true)) {
-                FilterChip(selected = false, onClick = onOpenVault, label = { Text(stringResource(R.string.drawer_quick_vault)) })
+                FilterChip(
+                    selected = false,
+                    onClick = onOpenVault,
+                    label = { Text(stringResource(R.string.drawer_quick_vault)) }
+                )
             }
             if (query.contains("set", ignoreCase = true) || query.contains("theme", ignoreCase = true)) {
-                FilterChip(selected = false, onClick = onOpenSettings, label = { Text(stringResource(R.string.drawer_quick_settings)) })
+                FilterChip(
+                    selected = false,
+                    onClick = onOpenSettings,
+                    label = { Text(stringResource(R.string.drawer_quick_settings)) }
+                )
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -817,7 +928,9 @@ private fun DrawerModeView(
                             .padding(4.dp)
                             .size(if (pagerState.currentPage == i) 8.dp else 6.dp)
                             .clip(CircleShape)
-                            .background(if (pagerState.currentPage == i) accentColor else Color.White.copy(alpha = 0.35f))
+                            .background(
+                                if (pagerState.currentPage == i) accentColor else Color.White.copy(alpha = 0.35f)
+                            )
                     )
                 }
             }
@@ -857,7 +970,12 @@ private fun DrawerModeView(
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
                                     .clickable {
-                                        val idx = filtered.indexOfFirst { it.info.label.startsWith(ch, ignoreCase = true) }
+                                        val idx = filtered.indexOfFirst {
+                                            it.info.label.startsWith(
+                                                ch,
+                                                ignoreCase = true
+                                            )
+                                        }
                                         if (idx >= 0) scope.launch { gridState.animateScrollToItem(idx) }
                                     }
                                     .padding(horizontal = 4.dp, vertical = 1.dp)
@@ -927,7 +1045,17 @@ private fun DockPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.choose_dock_app, role.replaceFirstChar { it.uppercase() }), fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                stringResource(
+                    R.string.choose_dock_app,
+                    role.replaceFirstChar {
+                        it.uppercase()
+                    }
+                ),
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
@@ -942,7 +1070,13 @@ private fun DockPickerDialog(
                     ) {
                         GlassAppIcon(rec.info.packageName, rec.drawable, rec.dominantHue, IconPackStyle.VIVID_GLASS, null, false, 0f, 0f, size = 44.dp)
                         Spacer(Modifier.height(4.dp))
-                        Text(rec.info.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                        Text(
+                            rec.info.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
@@ -983,20 +1117,47 @@ private fun AppActionsAndOverrideDialog(
                 Text(app.info.label, style = MaterialTheme.typography.labelLarge, color = accentColor)
                 // Quick system actions: App info, Uninstall, Pin to Dock
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = onAppInfo, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
-                        Text(stringResource(R.string.action_app_info), maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    OutlinedButton(
+                        onClick = onAppInfo,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(6.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.action_app_info),
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
-                    OutlinedButton(onClick = onPinToDock, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
-                        Text(stringResource(R.string.action_pin_dock), maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    OutlinedButton(
+                        onClick = onPinToDock,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(6.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.action_pin_dock),
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                     if (!app.info.isSystemApp) {
-                        OutlinedButton(onClick = onUninstall, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
-                            Text(stringResource(R.string.action_uninstall), maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                        OutlinedButton(
+                            onClick = onUninstall,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(6.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.action_uninstall),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
                     }
                 }
                 if (shortcuts.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
                         shortcuts.forEach { sc ->
                             FilterChip(
                                 selected = false,
@@ -1010,7 +1171,10 @@ private fun AppActionsAndOverrideDialog(
                     }
                 }
                 if (folders.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
                         folders.forEach { folder ->
                             val inFolder = app.info.packageName in folder.packageNames
                             FilterChip(
@@ -1028,7 +1192,10 @@ private fun AppActionsAndOverrideDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
                     DisguisePreset.entries.forEach { preset ->
                         FilterChip(
                             selected = disguise == preset,
@@ -1080,10 +1247,7 @@ private fun AppActionsAndOverrideDialog(
 }
 
 @Composable
-private fun CreateFolderDialog(
-    onDismiss: () -> Unit,
-    onCreate: (String) -> Unit
-) {
+private fun CreateFolderDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1158,12 +1322,17 @@ private fun FolderContentsDialog(
         confirmButton = {
             Button(
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-                onClick = { onRename(renameText); onDismiss() }
+                onClick = {
+                    onRename(renameText)
+                    onDismiss()
+                }
             ) { Text(stringResource(R.string.save_override)) }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.folder_delete), color = Color(0xFFFB7185)) }
+                TextButton(
+                    onClick = onDelete
+                ) { Text(stringResource(R.string.folder_delete), color = Color(0xFFFB7185)) }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
             }
         }

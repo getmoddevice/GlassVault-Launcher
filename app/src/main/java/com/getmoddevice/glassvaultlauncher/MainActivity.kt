@@ -50,7 +50,12 @@ import com.getmoddevice.glassvaultlauncher.ui.theme.GlassVaultTheme
 import com.getmoddevice.glassvaultlauncher.ui.theme.resolveAccentColor
 
 enum class LauncherRoute {
-    HOME, DRAWER, CONTROL, STUDIO, VAULT, SETTINGS
+    HOME,
+    DRAWER,
+    CONTROL,
+    STUDIO,
+    VAULT,
+    SETTINGS
 }
 
 class MainActivity : AppCompatActivity() {
@@ -362,7 +367,11 @@ class MainActivity : AppCompatActivity() {
         pendingTabState.value = tabFromIntent(intent)
     }
 
-    private fun tabFromIntent(intent: android.content.Intent?): LauncherRoute? = when (intent?.getStringExtra("open_tab")) {
+    private fun tabFromIntent(intent: android.content.Intent?): LauncherRoute? = when (
+        intent?.getStringExtra(
+            "open_tab"
+        )
+    ) {
         "vault" -> LauncherRoute.VAULT
         "control" -> LauncherRoute.CONTROL
         "drawer" -> LauncherRoute.DRAWER

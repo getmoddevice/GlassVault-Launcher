@@ -179,7 +179,11 @@ fun SettingsAboutScreen(
                         label = { Text(stringResource(R.string.drawer_horizontal)) }
                     )
                 }
-                Text(stringResource(R.string.gestures_title), style = MaterialTheme.typography.labelLarge, color = accentColor)
+                Text(
+                    stringResource(R.string.gestures_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accentColor
+                )
                 Text(stringResource(R.string.gesture_swipe_up), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.gesture_swipe_down), style = MaterialTheme.typography.bodySmall)
                 Row(
@@ -209,7 +213,11 @@ fun SettingsAboutScreen(
         // Local Encrypted Backup & Restore
         GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium, color = accentColor)
+                Text(
+                    stringResource(R.string.backup_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = accentColor
+                )
                 OutlinedButton(onClick = { showBackupDialog = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.backup_export_full))
                 }
@@ -220,10 +228,18 @@ fun SettingsAboutScreen(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = onOpenStudio, colors = ButtonDefaults.buttonColors(containerColor = accentColor), modifier = Modifier.weight(1f)) {
+            Button(
+                onClick = onOpenStudio,
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(stringResource(R.string.nav_personalize))
             }
-            Button(onClick = onOpenControl, colors = ButtonDefaults.buttonColors(containerColor = accentColor), modifier = Modifier.weight(1f)) {
+            Button(
+                onClick = onOpenControl,
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(stringResource(R.string.nav_control_center))
             }
         }
@@ -277,7 +293,10 @@ fun SettingsAboutScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Image(
                         painter = painterResource(id = R.drawable.brand_logo),
                         contentDescription = "GETMODDEVICE logo",
@@ -304,7 +323,17 @@ fun SettingsAboutScreen(
     if (isExport != null) {
         AlertDialog(
             onDismissRequest = { showBackupDialog = null },
-            title = { Text(if (isExport) stringResource(R.string.backup_export_full) else stringResource(R.string.backup_import_full)) },
+            title = {
+                Text(
+                    if (isExport) {
+                        stringResource(
+                            R.string.backup_export_full
+                        )
+                    } else {
+                        stringResource(R.string.backup_import_full)
+                    }
+                )
+            },
             text = {
                 OutlinedTextField(
                     value = backupPassphrase,
@@ -324,8 +353,11 @@ fun SettingsAboutScreen(
                     enabled = backupPassphrase.length >= 8,
                     onClick = {
                         showBackupDialog = null
-                        if (isExport) exportBackupLauncher.launch("glassvault-launcher-backup.vault")
-                        else importBackupLauncher.launch(arrayOf("*/*"))
+                        if (isExport) {
+                            exportBackupLauncher.launch("glassvault-launcher-backup.vault")
+                        } else {
+                            importBackupLauncher.launch(arrayOf("*/*"))
+                        }
                     }
                 ) { Text(stringResource(R.string.action_continue)) }
             },

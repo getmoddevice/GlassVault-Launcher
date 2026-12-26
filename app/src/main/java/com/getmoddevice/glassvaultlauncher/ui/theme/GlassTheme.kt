@@ -23,11 +23,7 @@ fun resolveAccentColor(theme: ControlCenterTheme, customHex: Long): Color =
     if (theme == ControlCenterTheme.CUSTOM_ACCENT) Color(customHex) else Color(theme.accentHex)
 
 @Composable
-fun GlassVaultTheme(
-    themeMode: ThemeMode,
-    accentColor: Color,
-    content: @Composable () -> Unit
-) {
+fun GlassVaultTheme(themeMode: ThemeMode, accentColor: Color, content: @Composable () -> Unit) {
     val isDark = when (themeMode) {
         ThemeMode.DARK_GLASS -> true
         ThemeMode.LIGHT -> false

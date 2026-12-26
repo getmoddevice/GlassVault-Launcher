@@ -282,7 +282,9 @@ fun WallpaperBackground(
         } else {
             Modifier.blur(blurRadius.dp)
         }
-    } else Modifier
+    } else {
+        Modifier
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         val bmp = decodedBitmap
@@ -336,12 +338,7 @@ fun WallpaperBackground(
 }
 
 @Composable
-fun ClockWidget(
-    style: ClockStyle,
-    language: AppLanguage,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
+fun ClockWidget(style: ClockStyle, language: AppLanguage, accentColor: Color, modifier: Modifier = Modifier) {
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -449,21 +446,30 @@ fun ClockWidget(
                         drawLine(
                             color = Color.White,
                             start = c,
-                            end = Offset(c.x + (r * 0.5f * cos(hAngle)).toFloat(), c.y + (r * 0.5f * sin(hAngle)).toFloat()),
+                            end = Offset(
+                                c.x + (r * 0.5f * cos(hAngle)).toFloat(),
+                                c.y + (r * 0.5f * sin(hAngle)).toFloat()
+                            ),
                             strokeWidth = 5f,
                             cap = StrokeCap.Round
                         )
                         drawLine(
                             color = accentColor,
                             start = c,
-                            end = Offset(c.x + (r * 0.75f * cos(mAngle)).toFloat(), c.y + (r * 0.75f * sin(mAngle)).toFloat()),
+                            end = Offset(
+                                c.x + (r * 0.75f * cos(mAngle)).toFloat(),
+                                c.y + (r * 0.75f * sin(mAngle)).toFloat()
+                            ),
                             strokeWidth = 3.5f,
                             cap = StrokeCap.Round
                         )
                         drawLine(
                             color = Color(0xFFFB7185),
                             start = c,
-                            end = Offset(c.x + (r * 0.85f * cos(sAngle)).toFloat(), c.y + (r * 0.85f * sin(sAngle)).toFloat()),
+                            end = Offset(
+                                c.x + (r * 0.85f * cos(sAngle)).toFloat(),
+                                c.y + (r * 0.85f * sin(sAngle)).toFloat()
+                            ),
                             strokeWidth = 2f,
                             cap = StrokeCap.Round
                         )

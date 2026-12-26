@@ -82,8 +82,7 @@ class VaultCryptoEngine(
         }
     }
 
-    fun normalizeRecoveryKey(input: String): String =
-        input.uppercase().replace("-", "").replace(" ", "").trim()
+    fun normalizeRecoveryKey(input: String): String = input.uppercase().replace("-", "").replace(" ", "").trim()
 
     fun getOrCreateKeystoreSecretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
@@ -214,11 +213,7 @@ class VaultCryptoEngine(
      * Streaming chunked AES-256-GCM decryption (`GVS2` format).
      * Verifies chunk index and final-chunk marker to reject truncated or reordered streams.
      */
-    fun decryptStream(
-        input: InputStream,
-        output: OutputStream,
-        key: SecretKey
-    ): Long {
+    fun decryptStream(input: InputStream, output: OutputStream, key: SecretKey): Long {
         val dataIn = DataInputStream(BufferedInputStream(input, DEFAULT_CHUNK_SIZE))
         val magic = ByteArray(4).also { dataIn.readFully(it) }
         require(String(magic, StandardCharsets.US_ASCII) == STREAM_MAGIC) {
@@ -264,11 +259,7 @@ class VaultCryptoEngine(
     /**
      * Encrypts a passphrase-protected streaming container (`GVP2`) with salt header.
      */
-    fun packPortableVaultStream(
-        payloadInput: InputStream,
-        output: OutputStream,
-        passphrase: String
-    ): Long {
+    fun packPortableVaultStream(payloadInput: InputStream, output: OutputStream, passphrase: String): Long {
         val salt = generateSalt(16)
         val key = deriveAesKeyFromPassphrase(passphrase, salt)
         val dataOut = DataOutputStream(BufferedOutputStream(output, DEFAULT_CHUNK_SIZE))
@@ -283,11 +274,7 @@ class VaultCryptoEngine(
     /**
      * Decrypts either a v2 streaming container (`GVP2`) or a legacy v1.0.0 blob (`GVLT`).
      */
-    fun unpackPortableVaultStream(
-        input: InputStream,
-        output: OutputStream,
-        passphrase: String
-    ): Long {
+    fun unpackPortableVaultStream(input: InputStream, output: OutputStream, passphrase: String): Long {
         val buffered = BufferedInputStream(input, DEFAULT_CHUNK_SIZE)
         buffered.mark(8)
         val magicBytes = ByteArray(4)

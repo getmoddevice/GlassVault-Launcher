@@ -235,9 +235,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setIconPack(style: IconPackStyle) = viewModelScope.launch { prefsRepo.setIconPackStyle(style) }
     fun setParallaxTilt(enabled: Boolean) = viewModelScope.launch { prefsRepo.setParallaxTilt(enabled) }
-    fun setControlCenterTheme(theme: ControlCenterTheme) = viewModelScope.launch { prefsRepo.setControlCenterTheme(theme) }
+    fun setControlCenterTheme(theme: ControlCenterTheme) =
+        viewModelScope.launch { prefsRepo.setControlCenterTheme(theme) }
     fun setCustomAccent(hex: Long) = viewModelScope.launch { prefsRepo.setCustomAccent(hex) }
-    fun setControlCenterLayout(layout: ControlCenterLayout) = viewModelScope.launch { prefsRepo.setControlCenterLayout(layout) }
+    fun setControlCenterLayout(layout: ControlCenterLayout) =
+        viewModelScope.launch { prefsRepo.setControlCenterLayout(layout) }
     fun setHomeMesh(preset: MeshPreset) = viewModelScope.launch { prefsRepo.setHomeMeshPreset(preset) }
     fun setLockMesh(preset: MeshPreset) = viewModelScope.launch { prefsRepo.setLockMeshPreset(preset) }
     fun setHomeWallpaperUri(uri: String?) = viewModelScope.launch { prefsRepo.setHomeWallpaperUri(uri) }
@@ -576,6 +578,5 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             .onFailure { _statusBanner.value = str(R.string.msg_backup_failed) }
     }
 
-    private fun str(resId: Int, vararg args: Any): String =
-        getApplication<Application>().getString(resId, *args)
+    private fun str(resId: Int, vararg args: Any): String = getApplication<Application>().getString(resId, *args)
 }

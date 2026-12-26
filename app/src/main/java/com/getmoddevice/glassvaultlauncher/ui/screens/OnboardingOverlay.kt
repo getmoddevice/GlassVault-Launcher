@@ -37,10 +37,7 @@ import com.getmoddevice.glassvaultlauncher.R
 import com.getmoddevice.glassvaultlauncher.ui.theme.GlassCard
 
 @Composable
-fun OnboardingOverlay(
-    accentColor: Color,
-    onComplete: () -> Unit
-) {
+fun OnboardingOverlay(accentColor: Color, onComplete: () -> Unit) {
     val context = LocalContext.current
 
     Box(
@@ -68,25 +65,54 @@ fun OnboardingOverlay(
                 )
 
                 Row(verticalAlignment = Alignment.Top) {
-                    Icon(Icons.Rounded.Home, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Rounded.Home,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.onboarding_step_default), color = Color(0xFFF8FAFC), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.onboarding_step_default),
+                        color = Color(0xFFF8FAFC),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
                 Row(verticalAlignment = Alignment.Top) {
-                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.onboarding_step_gestures), color = Color(0xFFF8FAFC), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.onboarding_step_gestures),
+                        color = Color(0xFFF8FAFC),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
                 Row(verticalAlignment = Alignment.Top) {
-                    Icon(Icons.Rounded.Notifications, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Rounded.Notifications,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.onboarding_step_notifications), color = Color(0xFFF8FAFC), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.onboarding_step_notifications),
+                        color = Color(0xFFF8FAFC),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
 
                 OutlinedButton(
                     onClick = {
                         runCatching {
-                            context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            context.startActivity(
+                                Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -97,7 +123,11 @@ fun OnboardingOverlay(
                 OutlinedButton(
                     onClick = {
                         runCatching {
-                            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
                         }
                     },
                     modifier = Modifier.fillMaxWidth()

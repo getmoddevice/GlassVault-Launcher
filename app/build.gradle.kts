@@ -40,8 +40,10 @@ android {
             keystorePropsFile.inputStream().use { keystoreProps.load(it) }
         }
 
-        val keystorePath = (keystoreProps.getProperty("storeFile")
-            ?: System.getenv("KEYSTORE_PATH"))?.let { path ->
+        val keystorePath = (
+            keystoreProps.getProperty("storeFile")
+                ?: System.getenv("KEYSTORE_PATH")
+            )?.let { path ->
             val f = file(path)
             if (f.exists()) f else rootProject.file(path)
         }
