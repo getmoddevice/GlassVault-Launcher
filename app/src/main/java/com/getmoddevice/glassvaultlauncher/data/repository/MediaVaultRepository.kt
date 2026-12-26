@@ -265,24 +265,7 @@ class MediaVaultRepository(
         try {
             val existing = listMediaItems(decoy).toMutableList()
             items.forEach { item ->
-                val id = UUID.randomUUID().toString()
-                val file = mediaFile(id, decoy)
-                createdFiles += file
-                try {
-                    file.outputStream().use { encrypted ->
-                        crypto.encryptStream(ByteArrayInputStream(item.bytes), encrypted, key)
-                    }
-                } finally {
-                    item.bytes.fill(0)
-                }
-                existing += VaultMediaItem(
-                    id = id,
-                    originalName = item.name,
-                    mimeType = item.mime,
-                    sizeBytes = item.bytes.size.toLong(),
-                    addedAtEpochMs = item.addedAt,
-                    exifStripped = item.exifStripped
-                )
+                existing += encryptLegacyArchiveItem(item, decoy, key, createdFiles)
             }
             saveIndex(existing, decoy)
             indexed = true
@@ -290,6 +273,33 @@ class MediaVaultRepository(
         } finally {
             if (!indexed) createdFiles.forEach { it.delete() }
         }
+    }
+
+    private fun encryptLegacyArchiveItem(
+        item: LegacyVaultArchiveItem,
+        decoy: Boolean,
+        key: javax.crypto.SecretKey,
+        createdFiles: MutableList<File>
+    ): VaultMediaItem {
+        val id = UUID.randomUUID().toString()
+        val file = mediaFile(id, decoy)
+        createdFiles += file
+        val mediaSize = item.bytes.size.toLong()
+        try {
+            file.outputStream().use { encrypted ->
+                crypto.encryptStream(ByteArrayInputStream(item.bytes), encrypted, key)
+            }
+        } finally {
+            item.bytes.fill(0)
+        }
+        return VaultMediaItem(
+            id = id,
+            originalName = item.name,
+            mimeType = item.mime,
+            sizeBytes = mediaSize,
+            addedAtEpochMs = item.addedAt,
+            exifStripped = item.exifStripped
+        )
     }
 
     private fun decryptStoredMedia(input: InputStream, output: OutputStream, key: javax.crypto.SecretKey): Long {

@@ -111,8 +111,18 @@ class VaultCryptoEngineTest {
     fun portableArchiveV1JsonBase64ImportAndGvp2RoundTripAndTamperRejection() {
         val pass = "strong-test-passphrase-123"
         val legacyMedia = byteArrayOf(1, 3, 5, 7, 9, 11)
+        val encodedLegacyMedia = Base64.getEncoder().encodeToString(legacyMedia)
         val legacyJson = """
-            {"items":[{"id":"11111111-2222-3333-4444-555555555555","name":"camera.jpg","mime":"image/jpeg","addedAt":1700000000000,"exifStripped":true,"dataB64":"${Base64.getEncoder().encodeToString(legacyMedia)}"}]}
+            {
+              "items": [{
+                "id": "11111111-2222-3333-4444-555555555555",
+                "name": "camera.jpg",
+                "mime": "image/jpeg",
+                "addedAt": 1700000000000,
+                "exifStripped": true,
+                "dataB64": "$encodedLegacyMedia"
+              }]
+            }
         """.trimIndent().toByteArray(StandardCharsets.UTF_8)
         val legacyBlob = crypto.packPortableVaultBlob(legacyJson, pass)
         val legacyPlaintext = ByteArrayOutputStream()
