@@ -24,8 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -172,7 +171,7 @@ fun StudioScreen(
                     onClick = { xmlPicker.launch(arrayOf("text/xml", "application/xml")) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Rounded.UploadFile, contentDescription = null)
+                    Icon(painterResource(R.drawable.ic_studio_upload), contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.import_appfilter))
                 }
@@ -364,7 +363,7 @@ private fun WallpaperConfigCard(
             ) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = accentColor)
                 OutlinedButton(onClick = onPickGallery) {
-                    Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(painterResource(R.drawable.ic_studio_photo), contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.pick_gallery))
                 }

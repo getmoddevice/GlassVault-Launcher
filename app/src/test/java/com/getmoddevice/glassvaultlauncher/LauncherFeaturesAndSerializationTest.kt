@@ -16,7 +16,10 @@ import org.junit.Test
 
 class LauncherFeaturesAndSerializationTest {
 
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     @Test
     fun backupPayloadRoundTripsFoldersOverridesAndDockSlots() {

@@ -113,6 +113,7 @@
     <string name="export_vault_archive">.vault আর্কাইভ এক্সপোর্ট</string>
     <string name="import_vault_archive">.vault আর্কাইভ ইমপোর্ট</string>
     <string name="exif_stripped_badge">EXIF মুছে ফেলা • AES-256-GCM</string>
+    <string name="vault_encrypted_badge">AES-256-GCM এনক্রিপ্টেড</string>
     <string name="streaming_decrypt_badge">ইন-মেমোরি স্ট্রিম (টেম্প ফাইল ছাড়া)</string>
     <string name="recovery_key_title">লোকাল ২৪-অক্ষরের রিকভারি কী</string>
     <string name="generate_recovery_key">নতুন কী তৈরি করুন</string>

@@ -85,8 +85,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _tilesState = MutableStateFlow(controlMgr.readCurrentTileState())
     val tilesState: StateFlow<ControlTilesState> = _tilesState.asStateFlow()
 
-    private val _isVaultUnlocked = MutableStateFlow(false)
-    private val _isDecoyMode = MutableStateFlow(false)
+    private val isVaultUnlockedState = MutableStateFlow(false)
+    private val isDecoyModeState = MutableStateFlow(false)
     private val _vaultMedia = MutableStateFlow<List<VaultMediaItem>>(emptyList())
     val vaultMedia: StateFlow<List<VaultMediaItem>> = _vaultMedia.asStateFlow()
 
@@ -116,8 +116,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val vaultState: StateFlow<VaultSecurityState> = combine(
         prefsRepo.vaultMetaFlow,
-        _isVaultUnlocked,
-        _isDecoyMode
+        isVaultUnlockedState,
+        isDecoyModeState
     ) { meta, unlocked, decoy ->
         VaultSecurityState(
             isConfigured = !meta.pinHash.isNullOrBlank() || !meta.patternHash.isNullOrBlank(),
@@ -205,7 +205,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun refreshVaultInventory() {
-        val decoy = _isDecoyMode.value
+        val decoy = isDecoyModeState.value
         viewModelScope.launch {
             runCatching { mediaRepo.listMediaItems(decoy = decoy) }
                 .onSuccess { _vaultMedia.value = it }
@@ -425,8 +425,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             recoveryLast4 = normalized.takeLast(4)
         )
         _generatedRecoveryKey.value = recoveryKey
-        _isDecoyMode.value = false
-        _isVaultUnlocked.value = true
+        isDecoyModeState.value = false
+        isVaultUnlockedState.value = true
     }
 
     fun regenerateRecoveryKey() = viewModelScope.launch {
@@ -454,14 +454,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         when {
             matchesReal -> {
                 prefsRepo.recordAuthResult(success = true)
-                _isDecoyMode.value = false
-                _isVaultUnlocked.value = true
+                isDecoyModeState.value = false
+                isVaultUnlockedState.value = true
                 refreshVaultInventory()
             }
             matchesDecoy -> {
                 prefsRepo.recordAuthResult(success = true)
-                _isDecoyMode.value = true
-                _isVaultUnlocked.value = true
+                isDecoyModeState.value = true
+                isVaultUnlockedState.value = true
                 _statusBanner.value = str(R.string.msg_decoy_active)
                 refreshVaultInventory()
             }
@@ -481,8 +481,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun unlockWithBiometricSuccess() = viewModelScope.launch {
         prefsRepo.recordAuthResult(success = true)
-        _isDecoyMode.value = false
-        _isVaultUnlocked.value = true
+        isDecoyModeState.value = false
+        isVaultUnlockedState.value = true
         refreshVaultInventory()
     }
 
@@ -496,8 +496,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val ok = !meta.recoveryHash.isNullOrBlank() && crypto.verifySecret(normalized, meta.recoveryHash)
         if (ok) {
             prefsRepo.recordAuthResult(success = true)
-            _isDecoyMode.value = false
-            _isVaultUnlocked.value = true
+            isDecoyModeState.value = false
+            isVaultUnlockedState.value = true
             refreshVaultInventory()
         } else {
             prefsRepo.recordAuthResult(success = false)
@@ -506,8 +506,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun lockVaultNow() {
-        _isVaultUnlocked.value = false
-        _isDecoyMode.value = false
+        isVaultUnlockedState.value = false
+        isDecoyModeState.value = false
     }
 
     fun saveLocalContactHint(hint: String) = viewModelScope.launch {
@@ -524,7 +524,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun importMediaIntoVault(uri: Uri) = viewModelScope.launch {
-        mediaRepo.importFromUri(uri, decoy = _isDecoyMode.value)
+        mediaRepo.importFromUri(uri, decoy = isDecoyModeState.value)
             .onSuccess {
                 refreshVaultInventory()
                 _statusBanner.value = str(R.string.msg_vault_imported, it.originalName)
@@ -535,21 +535,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     suspend fun loadDecryptedMediaBitmap(itemId: String): Bitmap? =
-        mediaRepo.decryptPreviewBitmap(itemId, decoy = _isDecoyMode.value)
+        mediaRepo.decryptPreviewBitmap(itemId, decoy = isDecoyModeState.value)
 
     fun deleteMediaItem(itemId: String) = viewModelScope.launch {
-        mediaRepo.deleteItem(itemId, decoy = _isDecoyMode.value)
+        mediaRepo.deleteItem(itemId, decoy = isDecoyModeState.value)
         refreshVaultInventory()
     }
 
     fun exportVaultArchive(destUri: Uri, passphrase: String) = viewModelScope.launch {
-        mediaRepo.exportPortableVault(destUri, passphrase, decoy = _isDecoyMode.value)
+        mediaRepo.exportPortableVault(destUri, passphrase, decoy = isDecoyModeState.value)
             .onSuccess { count -> _statusBanner.value = str(R.string.msg_vault_exported, count) }
             .onFailure { _statusBanner.value = str(R.string.msg_vault_export_failed) }
     }
 
     fun importVaultArchive(sourceUri: Uri, passphrase: String) = viewModelScope.launch {
-        mediaRepo.importPortableVault(sourceUri, passphrase, decoy = _isDecoyMode.value)
+        mediaRepo.importPortableVault(sourceUri, passphrase, decoy = isDecoyModeState.value)
             .onSuccess { count ->
                 refreshVaultInventory()
                 _statusBanner.value = str(R.string.msg_vault_archive_imported, count)

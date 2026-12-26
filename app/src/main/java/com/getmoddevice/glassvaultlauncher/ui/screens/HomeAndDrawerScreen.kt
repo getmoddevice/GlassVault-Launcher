@@ -1068,7 +1068,17 @@ private fun DockPickerDialog(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.clickable { onPick(rec.info.packageName) }.padding(4.dp)
                     ) {
-                        GlassAppIcon(rec.info.packageName, rec.drawable, rec.dominantHue, IconPackStyle.VIVID_GLASS, null, false, 0f, 0f, size = 44.dp)
+                        GlassAppIcon(
+                            packageName = rec.info.packageName,
+                            drawable = rec.drawable,
+                            dominantHue = rec.dominantHue,
+                            packStyle = IconPackStyle.VIVID_GLASS,
+                            override = null,
+                            parallaxEnabled = false,
+                            sensorPitch = 0f,
+                            sensorRoll = 0f,
+                            size = 44.dp
+                        )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             rec.info.label,

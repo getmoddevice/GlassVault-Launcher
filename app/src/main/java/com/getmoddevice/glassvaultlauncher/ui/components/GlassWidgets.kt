@@ -591,11 +591,23 @@ fun LockAnimationOverlay(
         WallpaperBackground(
             meshPreset = meshPreset,
             wallpaperUri = wallpaperUri,
-            blurRadius = if (animationStyle == LockAnimationStyle.GLASS_BLUR_FADE) blurRadius + (1f - p) * 14f else blurRadius,
+            blurRadius = if (animationStyle == LockAnimationStyle.GLASS_BLUR_FADE) {
+                blurRadius + (1f - p) * 14f
+            } else {
+                blurRadius
+            },
             isDark = true,
             modifier = Modifier.graphicsLayer {
-                scaleY = if (p < 0.7f && animationStyle == LockAnimationStyle.CRT_OFF && !reducedMotion) 0.12f + p else 1f
-                translationY = if (animationStyle == LockAnimationStyle.SHUTTER_SLIDE && !reducedMotion) -(1f - p) * 420f else 0f
+                scaleY = if (p < 0.7f && animationStyle == LockAnimationStyle.CRT_OFF && !reducedMotion) {
+                    0.12f + p
+                } else {
+                    1f
+                }
+                translationY = if (animationStyle == LockAnimationStyle.SHUTTER_SLIDE && !reducedMotion) {
+                    -(1f - p) * 420f
+                } else {
+                    0f
+                }
                 alpha = alphaVal
             }
         )

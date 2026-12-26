@@ -681,8 +681,13 @@ private fun MediaVaultTab(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(item.originalName, fontWeight = FontWeight.SemiBold)
+                        val encryptionLabel = if (item.exifStripped) {
+                            stringResource(R.string.exif_stripped_badge)
+                        } else {
+                            stringResource(R.string.vault_encrypted_badge)
+                        }
                         Text(
-                            "${item.sizeBytes / 1024} KB • ${if (item.exifStripped) "EXIF Stripped" else "AES-256-GCM"}",
+                            "${item.sizeBytes / 1024} KB • $encryptionLabel",
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor
                         )
@@ -882,7 +887,11 @@ private fun HardeningTab(
             label = stringResource(R.string.hardening_intruder_selfie),
             checked = vaultState.intruderSelfieOptIn,
             onCheckedChange = { wantEnable ->
-                if (wantEnable && ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                val cameraPermissionMissing = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.CAMERA
+                ) != PackageManager.PERMISSION_GRANTED
+                if (wantEnable && cameraPermissionMissing) {
                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                 } else {
                     onUpdateHardening(null, null, null, wantEnable)

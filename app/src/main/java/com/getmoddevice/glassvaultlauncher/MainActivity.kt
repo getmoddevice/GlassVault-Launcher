@@ -174,7 +174,11 @@ class MainActivity : AppCompatActivity() {
                     WallpaperBackground(
                         meshPreset = prefs.homeMeshPreset,
                         wallpaperUri = prefs.homeWallpaperUri,
-                        blurRadius = if (isRecentsBlurred && activeRoute == LauncherRoute.VAULT) 24f else prefs.homeBlurRadius,
+                        blurRadius = if (isRecentsBlurred && activeRoute == LauncherRoute.VAULT) {
+                            24f
+                        } else {
+                            prefs.homeBlurRadius
+                        },
                         isDark = isDark
                     )
 

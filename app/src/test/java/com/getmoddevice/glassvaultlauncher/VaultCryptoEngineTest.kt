@@ -47,7 +47,11 @@ class VaultCryptoEngineTest {
         assertArrayEquals(payload, decrypted)
 
         assertTrue(runCatching { crypto.unpackPortableVaultBlob(blob, "wrong-passphrase") }.isFailure)
-        assertTrue(runCatching { crypto.unpackPortableVaultBlob(blob + byteArrayOf(0x01), "correct-horse-battery") }.isFailure)
+        val tamperedArchive = blob + byteArrayOf(0x01)
+        val tamperedResult = runCatching {
+            crypto.unpackPortableVaultBlob(tamperedArchive, "correct-horse-battery")
+        }
+        assertTrue(tamperedResult.isFailure)
     }
 
     @Test

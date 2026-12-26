@@ -159,7 +159,8 @@ object InstalledAppsLoader {
     }
 
     fun queryAppShortcuts(context: Context, packageName: String, userHandle: UserHandle?): List<ShortcutInfo> {
-        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps ?: return emptyList()
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+            ?: return emptyList()
         if (!launcherApps.hasShortcutHostPermission()) return emptyList()
         val handle = userHandle ?: android.os.Process.myUserHandle()
         val query = LauncherApps.ShortcutQuery().apply {

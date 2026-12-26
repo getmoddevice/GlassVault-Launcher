@@ -19,17 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.BatterySaver
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.Brightness6
-import androidx.compose.material.icons.rounded.DoNotDisturbOn
-import androidx.compose.material.icons.rounded.FlashlightOn
-import androidx.compose.material.icons.rounded.ScreenRotation
-import androidx.compose.material.icons.rounded.SignalCellularAlt
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,42 +139,42 @@ fun ControlCenterScreen(
         }
 
         val tiles = listOf(
-            TileDef("wifi", stringResource(R.string.tile_wifi), Icons.Rounded.Wifi, tilesState.wifiEnabled),
+            TileDef("wifi", stringResource(R.string.tile_wifi), R.drawable.ic_control_wifi, tilesState.wifiEnabled),
             TileDef(
                 "bluetooth",
                 stringResource(R.string.tile_bluetooth),
-                Icons.Rounded.Bluetooth,
+                R.drawable.ic_control_bluetooth,
                 tilesState.bluetoothEnabled
             ),
             TileDef(
                 "data",
                 stringResource(R.string.tile_mobile_data),
-                Icons.Rounded.SignalCellularAlt,
+                R.drawable.ic_control_cellular,
                 tilesState.mobileDataEnabled
             ),
             TileDef(
                 "flashlight",
                 stringResource(R.string.tile_flashlight),
-                Icons.Rounded.FlashlightOn,
+                R.drawable.ic_control_flashlight,
                 tilesState.flashlightEnabled
             ),
-            TileDef("dnd", stringResource(R.string.tile_dnd), Icons.Rounded.DoNotDisturbOn, tilesState.dndEnabled),
+            TileDef("dnd", stringResource(R.string.tile_dnd), R.drawable.ic_control_dnd, tilesState.dndEnabled),
             TileDef(
                 "rotation",
                 stringResource(R.string.tile_rotation),
-                Icons.Rounded.ScreenRotation,
+                R.drawable.ic_control_rotation,
                 tilesState.autoRotateEnabled
             ),
             TileDef(
                 "battery",
                 stringResource(R.string.tile_battery),
-                Icons.Rounded.BatterySaver,
+                R.drawable.ic_control_battery,
                 tilesState.batterySaverEnabled
             ),
             TileDef(
                 "hotspot",
                 stringResource(R.string.tile_hotspot),
-                Icons.Rounded.WifiTethering,
+                R.drawable.ic_control_hotspot,
                 tilesState.hotspotEnabled
             )
         )
@@ -210,7 +199,7 @@ fun ControlCenterScreen(
 private data class TileDef(
     val id: String,
     val label: String,
-    val icon: ImageVector,
+    val iconResId: Int,
     val active: Boolean
 )
 
@@ -248,7 +237,7 @@ private fun ControlTilesGrid(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = tile.icon,
+                                painter = painterResource(tile.iconResId),
                                 contentDescription = tile.label,
                                 tint = if (tile.active) accentColor else Color(0xFFF8FAFC)
                             )
@@ -279,7 +268,7 @@ private fun SlidersSection(
     GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Brightness6, contentDescription = null, tint = accentColor)
+                Icon(painterResource(R.drawable.ic_control_brightness), contentDescription = null, tint = accentColor)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "${stringResource(R.string.slider_brightness)} (${(tilesState.brightness * 100).toInt()}%)",
@@ -298,7 +287,7 @@ private fun SlidersSection(
                 )
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = accentColor)
+                Icon(painterResource(R.drawable.ic_control_volume), contentDescription = null, tint = accentColor)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "${stringResource(R.string.slider_volume)} (${(tilesState.volume * 100).toInt()}%)",

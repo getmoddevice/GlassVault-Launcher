@@ -111,6 +111,7 @@
     <string name="export_vault_archive">Export .vault Archive</string>
     <string name="import_vault_archive">Import .vault Archive</string>
     <string name="exif_stripped_badge">EXIF Stripped • AES-256-GCM</string>
+    <string name="vault_encrypted_badge">AES-256-GCM Encrypted</string>
     <string name="streaming_decrypt_badge">In-Memory Stream (No Temp File)</string>
     <string name="recovery_key_title">Local 24-Char Recovery Key</string>
     <string name="generate_recovery_key">Regenerate Key</string>
