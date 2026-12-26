@@ -83,47 +83,32 @@ fun HomeAndDrawerScreen(
         filterLauncherApps(unhiddenApps, preferences, query)
     }
 
-    if (isDrawerMode) {
-        DrawerModeView(
-            visibleApps = visibleApps,
-            recentPackages = preferences.recentPackages,
-            unreadBadges = unreadBadges,
-            query = query,
-            onQueryChange = { query = it },
-            preferences = preferences,
-            accentColor = accentColor,
-            sensorPitch = sensorPitch,
-            sensorRoll = sensorRoll,
-            onAppClick = launchRecord,
-            onAppLongPress = { editingApp = it },
-            onOpenVault = onOpenVault,
-            onOpenSettings = onOpenSettings,
-            onClose = onCloseDrawer,
-            modifier = modifier
-        )
-    } else {
-        HomeModeView(
-            apps = unhiddenApps,
-            preferences = preferences,
-            unreadBadges = unreadBadges,
-            accentColor = accentColor,
-            sensorPitch = sensorPitch,
-            sensorRoll = sensorRoll,
-            onAppClick = launchRecord,
-            onAppLongPress = { editingApp = it },
-            onOpenDrawer = onOpenDrawer,
-            onOpenSettings = onOpenSettings,
-            onOpenVault = onOpenVault,
-            onTriggerLock = onTriggerLock,
-            onEditDockRole = { dockEditRole = it },
-            onMoveDockSlot = onMoveDockSlot,
-            onUpdateHomeWidgets = onUpdateHomeWidgets,
-            onOpenFolder = { openFolder = it },
-            onCreateFolderClick = { showCreateFolder = true },
-            onWidgetError = onWidgetError,
-            modifier = modifier
-        )
-    }
+    HomeOrDrawerMode(
+        isDrawerMode = isDrawerMode,
+        unhiddenApps = unhiddenApps,
+        visibleApps = visibleApps,
+        query = query,
+        onQueryChange = { query = it },
+        preferences = preferences,
+        unreadBadges = unreadBadges,
+        accentColor = accentColor,
+        sensorPitch = sensorPitch,
+        sensorRoll = sensorRoll,
+        launchRecord = launchRecord,
+        onAppLongPress = { editingApp = it },
+        onOpenDrawer = onOpenDrawer,
+        onCloseDrawer = onCloseDrawer,
+        onOpenVault = onOpenVault,
+        onOpenSettings = onOpenSettings,
+        onTriggerLock = onTriggerLock,
+        onEditDockRole = { dockEditRole = it },
+        onMoveDockSlot = onMoveDockSlot,
+        onUpdateHomeWidgets = onUpdateHomeWidgets,
+        onOpenFolder = { openFolder = it },
+        onCreateFolderClick = { showCreateFolder = true },
+        onWidgetError = onWidgetError,
+        modifier = modifier
+    )
 
     HomeAndDrawerDialogs(
         editingApp = editingApp,
@@ -150,6 +135,76 @@ fun HomeAndDrawerScreen(
         onDeleteFolder = onDeleteFolder,
         onToggleAppInFolder = onToggleAppInFolder
     )
+}
+
+@Composable
+private fun HomeOrDrawerMode(
+    isDrawerMode: Boolean,
+    unhiddenApps: List<LoadedAppRecord>,
+    visibleApps: List<LoadedAppRecord>,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    preferences: LauncherPreferences,
+    unreadBadges: Map<String, Int>,
+    accentColor: Color,
+    sensorPitch: Float,
+    sensorRoll: Float,
+    launchRecord: (LoadedAppRecord) -> Unit,
+    onAppLongPress: (LoadedAppRecord) -> Unit,
+    onOpenDrawer: () -> Unit,
+    onCloseDrawer: () -> Unit,
+    onOpenVault: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onTriggerLock: () -> Unit,
+    onEditDockRole: (String) -> Unit,
+    onMoveDockSlot: (Int, Int) -> Unit,
+    onUpdateHomeWidgets: (List<String>) -> Unit,
+    onOpenFolder: (AppFolder) -> Unit,
+    onCreateFolderClick: () -> Unit,
+    onWidgetError: () -> Unit,
+    modifier: Modifier
+) {
+    if (isDrawerMode) {
+        DrawerModeView(
+            visibleApps = visibleApps,
+            recentPackages = preferences.recentPackages,
+            unreadBadges = unreadBadges,
+            query = query,
+            onQueryChange = onQueryChange,
+            preferences = preferences,
+            accentColor = accentColor,
+            sensorPitch = sensorPitch,
+            sensorRoll = sensorRoll,
+            onAppClick = launchRecord,
+            onAppLongPress = onAppLongPress,
+            onOpenVault = onOpenVault,
+            onOpenSettings = onOpenSettings,
+            onClose = onCloseDrawer,
+            modifier = modifier
+        )
+    } else {
+        HomeModeView(
+            apps = unhiddenApps,
+            preferences = preferences,
+            unreadBadges = unreadBadges,
+            accentColor = accentColor,
+            sensorPitch = sensorPitch,
+            sensorRoll = sensorRoll,
+            onAppClick = launchRecord,
+            onAppLongPress = onAppLongPress,
+            onOpenDrawer = onOpenDrawer,
+            onOpenSettings = onOpenSettings,
+            onOpenVault = onOpenVault,
+            onTriggerLock = onTriggerLock,
+            onEditDockRole = onEditDockRole,
+            onMoveDockSlot = onMoveDockSlot,
+            onUpdateHomeWidgets = onUpdateHomeWidgets,
+            onOpenFolder = onOpenFolder,
+            onCreateFolderClick = onCreateFolderClick,
+            onWidgetError = onWidgetError,
+            modifier = modifier
+        )
+    }
 }
 
 internal fun filterLauncherApps(

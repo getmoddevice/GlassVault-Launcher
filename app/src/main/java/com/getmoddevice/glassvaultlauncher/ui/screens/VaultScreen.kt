@@ -658,9 +658,11 @@ private fun HiddenAppsTab(
     val appsToHide = remember(apps, hiddenPackages, searchQuery) {
         apps.filter { record ->
             record.info.packageName !in hiddenPackages &&
-                (searchQuery.isBlank() ||
-                    record.info.label.contains(searchQuery, ignoreCase = true) ||
-                    record.info.packageName.contains(searchQuery, ignoreCase = true))
+                (
+                    searchQuery.isBlank() ||
+                        record.info.label.contains(searchQuery, ignoreCase = true) ||
+                        record.info.packageName.contains(searchQuery, ignoreCase = true)
+                    )
         }
     }
 
@@ -782,11 +784,7 @@ private fun HideCandidateRow(
 }
 
 @Composable
-private fun AppIdentityRow(
-    record: LoadedAppRecord,
-    preferences: LauncherPreferences,
-    modifier: Modifier = Modifier
-) {
+private fun AppIdentityRow(record: LoadedAppRecord, preferences: LauncherPreferences, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         GlassAppIcon(
             packageName = record.info.packageName,

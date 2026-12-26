@@ -134,54 +134,93 @@ fun StudioScreen(
             onImportAppFilter = { xmlPicker.launch(arrayOf("text/xml", "application/xml")) }
         )
         ControlCenterSettingsCard(preferences, accentColor, onSelectCcTheme, onSelectCcLayout)
-        BuiltInWallpaperGalleryCard(
+        StudioWallpaperAndLockSection(
             preferences = preferences,
             accentColor = accentColor,
-            onApplyInApp = { uri, target ->
-                when (target) {
-                    WallpaperApplyTarget.HOME -> onSelectHomeWallpaper(uri)
-                    WallpaperApplyTarget.LOCK -> onSelectLockWallpaper(uri)
-                    WallpaperApplyTarget.BOTH -> {
-                        onSelectHomeWallpaper(uri)
-                        onSelectLockWallpaper(uri)
-                    }
-                }
-            },
-            onApplySystem = onApplySystemWallpaper,
-            onClearToMesh = {
-                onSelectHomeWallpaper(null)
-                onSelectLockWallpaper(null)
-            }
-        )
-        WallpaperConfigCard(
-            title = stringResource(R.string.wallpaper_home),
-            selectedMesh = preferences.homeMeshPreset,
-            blurRadius = preferences.homeBlurRadius,
-            accentColor = accentColor,
-            onPickGallery = { homePicker.launch(arrayOf("image/*")) },
-            onSelectMesh = onSelectHomeMesh,
-            onBlurChange = onHomeBlurChange
-        )
-        WallpaperConfigCard(
-            title = stringResource(R.string.wallpaper_lock),
-            selectedMesh = preferences.lockMeshPreset,
-            blurRadius = preferences.lockBlurRadius,
-            accentColor = accentColor,
-            onPickGallery = { lockPicker.launch(arrayOf("image/*")) },
-            onSelectMesh = onSelectLockMesh,
-            onBlurChange = onLockBlurChange
-        )
-        SystemWallpaperActions(preferences, onApplySystemWallpaper)
-        DeviceAdminLockCard(isDeviceAdminActive = isDeviceAdminActive, accentColor = accentColor)
-        ClockAndLockSettingsCard(
-            preferences,
-            accentColor,
-            onSelectClockStyle,
-            onSelectLockAnim,
-            onToggleReducedMotion,
-            onPreviewLock
+            isDeviceAdminActive = isDeviceAdminActive,
+            onPickHomeGallery = { homePicker.launch(arrayOf("image/*")) },
+            onPickLockGallery = { lockPicker.launch(arrayOf("image/*")) },
+            onSelectHomeMesh = onSelectHomeMesh,
+            onSelectLockMesh = onSelectLockMesh,
+            onSelectHomeWallpaper = onSelectHomeWallpaper,
+            onSelectLockWallpaper = onSelectLockWallpaper,
+            onApplySystemWallpaper = onApplySystemWallpaper,
+            onHomeBlurChange = onHomeBlurChange,
+            onLockBlurChange = onLockBlurChange,
+            onSelectClockStyle = onSelectClockStyle,
+            onSelectLockAnim = onSelectLockAnim,
+            onToggleReducedMotion = onToggleReducedMotion,
+            onPreviewLock = onPreviewLock
         )
     }
+}
+
+@Composable
+private fun StudioWallpaperAndLockSection(
+    preferences: LauncherPreferences,
+    accentColor: Color,
+    isDeviceAdminActive: Boolean,
+    onPickHomeGallery: () -> Unit,
+    onPickLockGallery: () -> Unit,
+    onSelectHomeMesh: (MeshPreset) -> Unit,
+    onSelectLockMesh: (MeshPreset) -> Unit,
+    onSelectHomeWallpaper: (String?) -> Unit,
+    onSelectLockWallpaper: (String?) -> Unit,
+    onApplySystemWallpaper: (String?, WallpaperApplyTarget) -> Unit,
+    onHomeBlurChange: (Float) -> Unit,
+    onLockBlurChange: (Float) -> Unit,
+    onSelectClockStyle: (ClockStyle) -> Unit,
+    onSelectLockAnim: (LockAnimationStyle) -> Unit,
+    onToggleReducedMotion: (Boolean) -> Unit,
+    onPreviewLock: () -> Unit
+) {
+    BuiltInWallpaperGalleryCard(
+        preferences = preferences,
+        accentColor = accentColor,
+        onApplyInApp = { uri, target ->
+            when (target) {
+                WallpaperApplyTarget.HOME -> onSelectHomeWallpaper(uri)
+                WallpaperApplyTarget.LOCK -> onSelectLockWallpaper(uri)
+                WallpaperApplyTarget.BOTH -> {
+                    onSelectHomeWallpaper(uri)
+                    onSelectLockWallpaper(uri)
+                }
+            }
+        },
+        onApplySystem = onApplySystemWallpaper,
+        onClearToMesh = {
+            onSelectHomeWallpaper(null)
+            onSelectLockWallpaper(null)
+        }
+    )
+    WallpaperConfigCard(
+        title = stringResource(R.string.wallpaper_home),
+        selectedMesh = preferences.homeMeshPreset,
+        blurRadius = preferences.homeBlurRadius,
+        accentColor = accentColor,
+        onPickGallery = onPickHomeGallery,
+        onSelectMesh = onSelectHomeMesh,
+        onBlurChange = onHomeBlurChange
+    )
+    WallpaperConfigCard(
+        title = stringResource(R.string.wallpaper_lock),
+        selectedMesh = preferences.lockMeshPreset,
+        blurRadius = preferences.lockBlurRadius,
+        accentColor = accentColor,
+        onPickGallery = onPickLockGallery,
+        onSelectMesh = onSelectLockMesh,
+        onBlurChange = onLockBlurChange
+    )
+    SystemWallpaperActions(preferences, onApplySystemWallpaper)
+    DeviceAdminLockCard(isDeviceAdminActive = isDeviceAdminActive, accentColor = accentColor)
+    ClockAndLockSettingsCard(
+        preferences,
+        accentColor,
+        onSelectClockStyle,
+        onSelectLockAnim,
+        onToggleReducedMotion,
+        onPreviewLock
+    )
 }
 
 @Composable
