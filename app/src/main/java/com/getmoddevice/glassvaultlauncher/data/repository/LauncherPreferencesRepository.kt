@@ -2,6 +2,8 @@ package com.getmoddevice.glassvaultlauncher.data.repository
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
+import android.util.Base64
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -78,7 +80,7 @@ class LauncherPreferencesRepository(
             homeWidgets = decodeStringList(prefs[KEY_HOME_WIDGETS_JSON]),
             folders = decodeFolders(prefs[KEY_FOLDERS_JSON]),
             recentPackages = decodeStringList(prefs[KEY_RECENT_PACKAGES_JSON]),
-            hiddenPackages = prefs[KEY_HIDDEN_PACKAGES] ?: emptySet(),
+            hiddenPackages = decodeHiddenPackages(prefs),
             appOverrides = decodeOverrides(prefs[KEY_APP_OVERRIDES_JSON])
         )
     }
@@ -91,8 +93,8 @@ class LauncherPreferencesRepository(
             patternHash = prefs[KEY_VAULT_PATTERN_HASH],
             decoyPinHash = prefs[KEY_VAULT_DECOY_PIN_HASH],
             recoveryHash = prefs[KEY_VAULT_RECOVERY_HASH],
-            recoveryLast4 = prefs[KEY_VAULT_RECOVERY_LAST4].orEmpty(),
-            localContactHint = prefs[KEY_VAULT_CONTACT_HINT].orEmpty(),
+            recoveryLast4 = decryptStringPref(prefs[KEY_VAULT_RECOVERY_LAST4]),
+            localContactHint = decryptStringPref(prefs[KEY_VAULT_CONTACT_HINT]),
             failedAttempts = prefs[KEY_VAULT_FAILED_ATTEMPTS] ?: 0,
             cooldownUntilEpochMs = prefs[KEY_VAULT_COOLDOWN_UNTIL] ?: 0L,
             flagSecureEnabled = prefs[KEY_FLAG_SECURE] ?: true,
@@ -145,9 +147,10 @@ class LauncherPreferencesRepository(
 
     suspend fun setPackageHidden(packageName: String, hidden: Boolean) {
         store.edit { prefs ->
-            val current = prefs[KEY_HIDDEN_PACKAGES]?.toMutableSet() ?: mutableSetOf()
+            val current = decodeHiddenPackages(prefs).toMutableSet()
             if (hidden) current.add(packageName) else current.remove(packageName)
-            prefs[KEY_HIDDEN_PACKAGES] = current
+            prefs[KEY_HIDDEN_PACKAGES_ENC] = encryptStringPref(json.encodeToString(current.toList()))
+            prefs.remove(KEY_HIDDEN_PACKAGES)
         }
     }
 
@@ -185,27 +188,31 @@ class LauncherPreferencesRepository(
             if (patternHash != null) prefs[KEY_VAULT_PATTERN_HASH] = patternHash
             if (decoyPinHash != null) prefs[KEY_VAULT_DECOY_PIN_HASH] = decoyPinHash
             if (recoveryHash != null) prefs[KEY_VAULT_RECOVERY_HASH] = recoveryHash
-            if (recoveryLast4 != null) prefs[KEY_VAULT_RECOVERY_LAST4] = recoveryLast4
+            if (recoveryLast4 != null) prefs[KEY_VAULT_RECOVERY_LAST4] = encryptStringPref(recoveryLast4)
         }
     }
 
     suspend fun setRecoveryContactHint(hint: String) = store.edit {
-        it[KEY_VAULT_CONTACT_HINT] = hint.trim()
+        it[KEY_VAULT_CONTACT_HINT] = encryptStringPref(hint.trim())
     }
 
-    suspend fun recordAuthResult(success: Boolean, cooldownSeconds: Long = 30L) {
+    suspend fun recordAuthResult(success: Boolean, cooldownSeconds: Long = 30L): Int {
+        var resultingAttempts = 0
         store.edit { prefs ->
             if (success) {
                 prefs[KEY_VAULT_FAILED_ATTEMPTS] = 0
                 prefs[KEY_VAULT_COOLDOWN_UNTIL] = 0L
+                resultingAttempts = 0
             } else {
                 val nextCount = (prefs[KEY_VAULT_FAILED_ATTEMPTS] ?: 0) + 1
                 prefs[KEY_VAULT_FAILED_ATTEMPTS] = nextCount
+                resultingAttempts = nextCount
                 if (nextCount >= 5) {
-                    prefs[KEY_VAULT_COOLDOWN_UNTIL] = System.currentTimeMillis() + (cooldownSeconds * 1000L)
+                    prefs[KEY_VAULT_COOLDOWN_UNTIL] = SystemClock.elapsedRealtime() + (cooldownSeconds * 1000L)
                 }
             }
         }
+        return resultingAttempts
     }
 
     suspend fun setHardeningOption(
@@ -293,7 +300,8 @@ class LauncherPreferencesRepository(
                     p[KEY_HOME_APPS_JSON] = json.encodeToString(payload.homeApps.distinct())
                     p[KEY_HOME_WIDGETS_JSON] = json.encodeToString(payload.homeWidgets)
                     p[KEY_FOLDERS_JSON] = json.encodeToString(payload.folders)
-                    p[KEY_HIDDEN_PACKAGES] = payload.hiddenPackages.toSet()
+                    p[KEY_HIDDEN_PACKAGES_ENC] = encryptStringPref(json.encodeToString(payload.hiddenPackages))
+                    p.remove(KEY_HIDDEN_PACKAGES)
                     p[KEY_APP_OVERRIDES_JSON] = json.encodeToString(payload.appOverrides)
                 }
                 payload
@@ -365,7 +373,48 @@ class LauncherPreferencesRepository(
         }
     }
 
+    private fun encryptStringPref(plain: String): String {
+        if (plain.isEmpty()) return ""
+        val raw = plain.toByteArray(StandardCharsets.UTF_8)
+        return try {
+            val encrypted = crypto.encryptWithKey(raw, crypto.getOrCreateKeystoreSecretKey())
+            ENC_PREF_PREFIX + Base64.encodeToString(encrypted, Base64.NO_WRAP)
+        } finally {
+            raw.fill(0)
+        }
+    }
+
+    private fun decryptStringPref(raw: String?): String {
+        if (raw.isNullOrEmpty()) return ""
+        if (!raw.startsWith(ENC_PREF_PREFIX)) return raw
+        val blob = runCatching {
+            Base64.decode(raw.removePrefix(ENC_PREF_PREFIX), Base64.NO_WRAP)
+        }.getOrNull() ?: return ""
+        return try {
+            val plaintext = crypto.decryptWithKey(blob, crypto.getOrCreateKeystoreSecretKey())
+            try {
+                String(plaintext, StandardCharsets.UTF_8)
+            } finally {
+                plaintext.fill(0)
+            }
+        } catch (_: Exception) {
+            ""
+        } finally {
+            blob.fill(0)
+        }
+    }
+
+    private fun decodeHiddenPackages(prefs: Preferences): Set<String> {
+        val encrypted = prefs[KEY_HIDDEN_PACKAGES_ENC]
+        if (!encrypted.isNullOrEmpty()) {
+            val decoded = decryptStringPref(encrypted)
+            return decodeStringList(decoded).toSet()
+        }
+        return prefs[KEY_HIDDEN_PACKAGES] ?: emptySet()
+    }
+
     companion object {
+        private const val ENC_PREF_PREFIX = "enc:"
         private val KEY_ICON_PACK = stringPreferencesKey("icon_pack_style")
         private val KEY_PARALLAX_TILT = booleanPreferencesKey("parallax_tilt")
         private val KEY_CC_THEME = stringPreferencesKey("cc_theme")
@@ -391,6 +440,7 @@ class LauncherPreferencesRepository(
         private val KEY_FOLDERS_JSON = stringPreferencesKey("folders_json")
         private val KEY_RECENT_PACKAGES_JSON = stringPreferencesKey("recent_packages_json")
         private val KEY_HIDDEN_PACKAGES = stringSetPreferencesKey("hidden_packages")
+        private val KEY_HIDDEN_PACKAGES_ENC = stringPreferencesKey("hidden_packages_enc")
         private val KEY_APP_OVERRIDES_JSON = stringPreferencesKey("app_overrides_json")
         private val KEY_CUSTOM_APPFILTER_XML = stringPreferencesKey("custom_appfilter_xml")
 

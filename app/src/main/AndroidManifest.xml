@@ -24,14 +24,14 @@
         android:name="android.hardware.camera.flash"
         android:required="false" />
     <uses-feature
-        android:name="android.hardware.biometrics"
+        android:name="android.hardware.fingerprint"
         android:required="false" />
 
     <application
         android:name=".GlassVaultApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="false"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"

@@ -3,9 +3,12 @@ package com.getmoddevice.glassvaultlauncher.data.repository
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import android.util.AtomicFile
+import androidx.exifinterface.media.ExifInterface
 import com.getmoddevice.glassvaultlauncher.data.crypto.VaultCryptoEngine
 import com.getmoddevice.glassvaultlauncher.domain.model.IntruderLogEntry
 import com.getmoddevice.glassvaultlauncher.domain.model.VaultMediaItem
@@ -54,34 +57,40 @@ class MediaVaultRepository(
         File(context.filesDir, "intruder_logs").apply { mkdirs() }
     }
 
-    suspend fun listMediaItems(decoy: Boolean = false): List<VaultMediaItem> = withContext(Dispatchers.IO) {
-        val index = indexFile(decoy)
-        runCatching {
-            val encryptedIndex = AtomicFile(index).openRead().use { it.readBytes() }
-            val plaintext = try {
-                crypto.decryptWithKey(encryptedIndex, crypto.getOrCreateKeystoreSecretKey())
-            } finally {
-                encryptedIndex.fill(0)
+    suspend fun listMediaItemsResult(decoy: Boolean = false): Result<List<VaultMediaItem>> =
+        withContext(Dispatchers.IO) {
+            val index = indexFile(decoy)
+            if (!index.exists()) return@withContext Result.success(emptyList())
+            runCatching {
+                val encryptedIndex = AtomicFile(index).openRead().use { it.readBytes() }
+                val plaintext = try {
+                    crypto.decryptWithKey(encryptedIndex, crypto.getOrCreateKeystoreSecretKey())
+                } finally {
+                    encryptedIndex.fill(0)
+                }
+                val json = String(plaintext, StandardCharsets.UTF_8)
+                plaintext.fill(0)
+                val arr = JSONArray(json)
+                (0 until arr.length()).map { idx ->
+                    val obj = arr.getJSONObject(idx)
+                    VaultMediaItem(
+                        id = requireValidMediaId(obj.getString("id")),
+                        originalName = obj.getString("name"),
+                        mimeType = obj.getString("mime"),
+                        sizeBytes = obj.getLong("size"),
+                        addedAtEpochMs = obj.getLong("addedAt"),
+                        exifStripped = obj.optBoolean("exifStripped", false)
+                    )
+                }
             }
-            val json = String(plaintext, StandardCharsets.UTF_8)
-            plaintext.fill(0)
-            val arr = JSONArray(json)
-            (0 until arr.length()).map { idx ->
-                val obj = arr.getJSONObject(idx)
-                VaultMediaItem(
-                    id = requireValidMediaId(obj.getString("id")),
-                    originalName = obj.getString("name"),
-                    mimeType = obj.getString("mime"),
-                    sizeBytes = obj.getLong("size"),
-                    addedAtEpochMs = obj.getLong("addedAt"),
-                    exifStripped = obj.optBoolean("exifStripped", true)
-                )
-            }
-        }.getOrDefault(emptyList())
-    }
+        }
+
+    suspend fun listMediaItems(decoy: Boolean = false): List<VaultMediaItem> =
+        listMediaItemsResult(decoy).getOrDefault(emptyList())
 
     suspend fun importFromUri(uri: Uri, decoy: Boolean = false): Result<VaultMediaItem> = withContext(Dispatchers.IO) {
         runCatching {
+            val existing = listMediaItemsResult(decoy).getOrThrow()
             val resolver = context.contentResolver
             val mime = resolver.getType(uri) ?: "application/octet-stream"
             val displayName = queryDisplayName(uri) ?: "vault_${System.currentTimeMillis()}"
@@ -90,24 +99,24 @@ class MediaVaultRepository(
             var indexed = false
             try {
                 val key = crypto.getOrCreateKeystoreSecretKey()
-                val (sizeBytes, exifStripped) = if (mime.startsWith("image/")) {
+                val (sizeBytes, exifStripped, storedMime) = if (mime.startsWith("image/")) {
                     encryptImageWithoutMetadata(uri, mime, destination, key)
                 } else {
                     val size = resolver.openInputStream(uri)?.use { input ->
                         destination.outputStream().use { output -> crypto.encryptStream(input, output, key) }
                     } ?: error("Unable to open selected document stream")
-                    size to false
+                    Triple(size, false, mime)
                 }
 
                 val item = VaultMediaItem(
                     id = itemId,
                     originalName = displayName,
-                    mimeType = mime,
+                    mimeType = storedMime,
                     sizeBytes = sizeBytes,
                     addedAtEpochMs = System.currentTimeMillis(),
                     exifStripped = exifStripped
                 )
-                saveIndex(listMediaItems(decoy) + item, decoy)
+                saveIndex(existing + item, decoy)
                 indexed = true
                 item
             } finally {
@@ -139,8 +148,9 @@ class MediaVaultRepository(
     }
 
     suspend fun deleteItem(itemId: String, decoy: Boolean = false) = withContext(Dispatchers.IO) {
+        val current = listMediaItemsResult(decoy).getOrThrow()
         mediaFile(itemId, decoy).delete()
-        val updated = listMediaItems(decoy).filterNot { it.id == itemId }
+        val updated = current.filterNot { it.id == itemId }
         saveIndex(updated, decoy)
     }
 
@@ -150,8 +160,10 @@ class MediaVaultRepository(
     suspend fun exportPortableVault(destUri: Uri, passphrase: String, decoy: Boolean = false): Result<Int> =
         withContext(Dispatchers.IO) {
             runCatching {
-                require(passphrase.length >= 4) { "Passphrase must be at least 4 characters" }
-                val items = listMediaItems(decoy).filter { mediaFile(it.id, decoy).isFile }
+                require(passphrase.length >= MIN_EXPORT_PASSPHRASE_LENGTH) {
+                    "Passphrase must be at least $MIN_EXPORT_PASSPHRASE_LENGTH characters"
+                }
+                val items = listMediaItemsResult(decoy).getOrThrow().filter { mediaFile(it.id, decoy).isFile }
                 val destination = context.contentResolver.openOutputStream(destUri)
                     ?: error("Cannot write destination .vault file")
                 destination.use { output ->
@@ -230,7 +242,7 @@ class MediaVaultRepository(
                     metadata
                 }
             )
-            val existing = listMediaItems(decoy).toMutableList()
+            val existing = listMediaItemsResult(decoy).getOrThrow().toMutableList()
             imported.forEachIndexed { index, item ->
                 existing += VaultMediaItem(
                     id = createdFiles[index].nameWithoutExtension,
@@ -263,7 +275,7 @@ class MediaVaultRepository(
         val createdFiles = mutableListOf<File>()
         var indexed = false
         try {
-            val existing = listMediaItems(decoy).toMutableList()
+            val existing = listMediaItemsResult(decoy).getOrThrow().toMutableList()
             items.forEach { item ->
                 existing += encryptLegacyArchiveItem(item, decoy, key, createdFiles)
             }
@@ -320,30 +332,83 @@ class MediaVaultRepository(
         mime: String,
         destination: File,
         key: javax.crypto.SecretKey
-    ): Pair<Long, Boolean> {
+    ): Triple<Long, Boolean, String> {
         val resolver = context.contentResolver
-        val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-        if (bitmap == null) {
+        if (mime.equals("image/gif", ignoreCase = true) || mime.equals("image/svg+xml", ignoreCase = true)) {
             val size = resolver.openInputStream(uri)?.use { input ->
                 destination.outputStream().use { output -> crypto.encryptStream(input, output, key) }
             } ?: error("Unable to open selected image stream")
-            return size to false
+            return Triple(size, false, mime)
+        }
+        val orientation = runCatching {
+            resolver.openInputStream(uri)?.use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            }
+        }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+
+        val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        if (decoded == null) {
+            val size = resolver.openInputStream(uri)?.use { input ->
+                destination.outputStream().use { output -> crypto.encryptStream(input, output, key) }
+            } ?: error("Unable to open selected image stream")
+            return Triple(size, false, mime)
+        }
+        val bitmap = applyExifOrientation(decoded, orientation)
+        val (format, outMime) = when {
+            mime.contains("png", ignoreCase = true) -> Bitmap.CompressFormat.PNG to "image/png"
+            mime.contains("webp", ignoreCase = true) -> {
+                val webpFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Bitmap.CompressFormat.WEBP_LOSSY
+                } else {
+                    @Suppress("DEPRECATION")
+                    Bitmap.CompressFormat.WEBP
+                }
+                webpFormat to "image/webp"
+            }
+            else -> Bitmap.CompressFormat.JPEG to "image/jpeg"
         }
 
         return try {
             val size = FileOutputStream(destination).use { encrypted ->
                 withProducerInputStream(
                     producer = { compressed ->
-                        val format = if (mime.contains("png")) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
                         check(bitmap.compress(format, 94, compressed)) { "Could not sanitize image metadata" }
                     },
                     consumer = { image -> crypto.encryptStream(image, encrypted, key) }
                 )
             }
-            size to true
+            Triple(size, true, outMime)
         } finally {
+            if (bitmap !== decoded) decoded.recycle()
             bitmap.recycle()
         }
+    }
+
+    private fun applyExifOrientation(source: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+                matrix.setRotate(180f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.setRotate(-90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+            else -> return source
+        }
+        return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
     }
 
     private fun <T> withProducerInputStream(producer: (OutputStream) -> Unit, consumer: (InputStream) -> T): T {
@@ -479,5 +544,6 @@ class MediaVaultRepository(
     private companion object {
         const val PORTABLE_STREAM_MAGIC = "GVP2"
         const val STREAM_MEDIA_MAGIC = "GVS2"
+        const val MIN_EXPORT_PASSPHRASE_LENGTH = 10
     }
 }

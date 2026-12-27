@@ -44,32 +44,50 @@ class VaultCryptoEngine(
         val chars = secret.toCharArray()
         val spec = PBEKeySpec(chars, salt, PBKDF2_ITERATIONS, 256)
         val factory = SecretKeyFactory.getInstance(PBKDF2_ALGO)
-        val derived = factory.generateSecret(spec).encoded
+        var derived: ByteArray? = null
         return try {
+            derived = factory.generateSecret(spec).encoded
+            val encoder = Base64.getEncoder().withoutPadding()
+            "$HASH_VERSION_PREFIX$$PBKDF2_ITERATIONS$${encoder.encodeToString(salt)}$${encoder.encodeToString(derived)}"
+        } finally {
             spec.clearPassword()
             Arrays.fill(chars, '\u0000')
-            val encoder = Base64.getEncoder().withoutPadding()
-            "${encoder.encodeToString(salt)}:${encoder.encodeToString(derived)}"
-        } finally {
-            Arrays.fill(derived, 0.toByte())
+            derived?.let { Arrays.fill(it, 0.toByte()) }
         }
     }
 
     fun verifySecret(candidate: String, storedSaltedHash: String): Boolean {
-        val parts = storedSaltedHash.split(":")
-        if (parts.size != 2) return false
-        val salt = runCatching { Base64.getDecoder().decode(parts[0]) }.getOrNull() ?: return false
-        val expected = runCatching { Base64.getDecoder().decode(parts[1]) }.getOrNull() ?: return false
+        val iterations: Int
+        val saltPart: String
+        val hashPart: String
+        if (storedSaltedHash.startsWith("$HASH_VERSION_PREFIX$")) {
+            val parts = storedSaltedHash.split("$")
+            if (parts.size != 4) return false
+            iterations = parts[1].toIntOrNull()?.takeIf { it in 10_000..1_000_000 } ?: return false
+            saltPart = parts[2]
+            hashPart = parts[3]
+        } else {
+            val parts = storedSaltedHash.split(":")
+            if (parts.size != 2) return false
+            iterations = PBKDF2_ITERATIONS
+            saltPart = parts[0]
+            hashPart = parts[1]
+        }
+        val salt = runCatching { Base64.getDecoder().decode(saltPart) }.getOrNull() ?: return false
+        val expected = runCatching { Base64.getDecoder().decode(hashPart) }.getOrNull() ?: return false
         val chars = candidate.toCharArray()
-        val spec = PBEKeySpec(chars, salt, PBKDF2_ITERATIONS, 256)
+        val spec = PBEKeySpec(chars, salt, iterations, 256)
         val factory = SecretKeyFactory.getInstance(PBKDF2_ALGO)
-        val actual = factory.generateSecret(spec).encoded
+        var actual: ByteArray? = null
         return try {
-            spec.clearPassword()
-            Arrays.fill(chars, '\u0000')
+            actual = factory.generateSecret(spec).encoded
             MessageDigest.isEqual(expected, actual)
         } finally {
-            Arrays.fill(actual, 0.toByte())
+            spec.clearPassword()
+            Arrays.fill(chars, '\u0000')
+            actual?.let { Arrays.fill(it, 0.toByte()) }
+            Arrays.fill(salt, 0.toByte())
+            Arrays.fill(expected, 0.toByte())
         }
     }
 
@@ -107,13 +125,14 @@ class VaultCryptoEngine(
         val chars = passphrase.toCharArray()
         val spec = PBEKeySpec(chars, salt, PBKDF2_ITERATIONS, 256)
         val factory = SecretKeyFactory.getInstance(PBKDF2_ALGO)
-        val bytes = factory.generateSecret(spec).encoded
+        var bytes: ByteArray? = null
         return try {
-            spec.clearPassword()
-            Arrays.fill(chars, '\u0000')
+            bytes = factory.generateSecret(spec).encoded
             SecretKeySpec(bytes, "AES")
         } finally {
-            Arrays.fill(bytes, 0.toByte())
+            spec.clearPassword()
+            Arrays.fill(chars, '\u0000')
+            bytes?.let { Arrays.fill(it, 0.toByte()) }
         }
     }
 
@@ -142,15 +161,20 @@ class VaultCryptoEngine(
     fun decryptWithKey(blob: ByteArray, key: SecretKey): ByteArray {
         DataInputStream(ByteArrayInputStream(blob)).use { data ->
             val ivLen = data.readInt()
-            require(ivLen in 12..32) { "Invalid GCM IV length" }
+            require(ivLen in 12..32 && ivLen <= data.available()) { "Invalid GCM IV length" }
             val iv = ByteArray(ivLen).also { data.readFully(it) }
             val ctLen = data.readInt()
-            require(ctLen > 0) { "Invalid ciphertext length" }
+            require(ctLen in 16..MAX_BLOB_BYTES && ctLen <= data.available()) { "Invalid ciphertext length" }
             val ciphertext = ByteArray(ctLen).also { data.readFully(it) }
             require(data.available() == 0) { "Unexpected trailing bytes in encrypted blob" }
-            val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-            return cipher.doFinal(ciphertext)
+            return try {
+                val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+                cipher.doFinal(ciphertext)
+            } finally {
+                Arrays.fill(iv, 0.toByte())
+                Arrays.fill(ciphertext, 0.toByte())
+            }
         }
     }
 
@@ -163,7 +187,7 @@ class VaultCryptoEngine(
         require(ivLength in 12..32) { "Invalid legacy GCM IV length" }
         val iv = ByteArray(ivLength).also { dataIn.readFully(it) }
         val ciphertextLength = dataIn.readInt()
-        require(ciphertextLength >= 16) { "Invalid legacy ciphertext length" }
+        require(ciphertextLength in 16..MAX_LEGACY_MEDIA_BYTES) { "Invalid legacy ciphertext length" }
 
         val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
@@ -208,7 +232,8 @@ class VaultCryptoEngine(
         input: InputStream,
         output: OutputStream,
         key: SecretKey,
-        chunkSize: Int = DEFAULT_CHUNK_SIZE
+        chunkSize: Int = DEFAULT_CHUNK_SIZE,
+        headerAad: ByteArray = ByteArray(0)
     ): Long {
         require(chunkSize in 1024..(1024 * 1024)) { "Invalid chunk size" }
         val dataOut = DataOutputStream(BufferedOutputStream(output, chunkSize))
@@ -229,7 +254,7 @@ class VaultCryptoEngine(
             val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, key)
             val iv = cipher.iv
-            cipher.updateAAD(chunkAad(chunkIndex, isFinal))
+            cipher.updateAAD(chunkAad(chunkIndex, isFinal, headerAad))
             val plainSlice = if (currentRead > 0) buffer else ByteArray(0)
             val ciphertext = cipher.doFinal(plainSlice, 0, currentRead)
 
@@ -255,7 +280,12 @@ class VaultCryptoEngine(
      * Streaming chunked AES-256-GCM decryption (`GVS2` format).
      * Verifies chunk index and final-chunk marker to reject truncated or reordered streams.
      */
-    fun decryptStream(input: InputStream, output: OutputStream, key: SecretKey): Long {
+    fun decryptStream(
+        input: InputStream,
+        output: OutputStream,
+        key: SecretKey,
+        headerAad: ByteArray = ByteArray(0)
+    ): Long {
         val dataIn = DataInputStream(BufferedInputStream(input, DEFAULT_CHUNK_SIZE))
         val magic = ByteArray(4).also { dataIn.readFully(it) }
         require(String(magic, StandardCharsets.US_ASCII) == STREAM_MAGIC) {
@@ -280,9 +310,14 @@ class VaultCryptoEngine(
             val ciphertext = ByteArray(ctLen).also { dataIn.readFully(it) }
 
             val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-            cipher.updateAAD(chunkAad(chunkIndex, isFinal))
-            val plain = cipher.doFinal(ciphertext)
+            val plain = try {
+                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+                cipher.updateAAD(chunkAad(chunkIndex, isFinal, headerAad))
+                cipher.doFinal(ciphertext)
+            } finally {
+                Arrays.fill(iv, 0.toByte())
+                Arrays.fill(ciphertext, 0.toByte())
+            }
             if (plain.isNotEmpty()) {
                 output.write(plain)
                 totalBytes += plain.size
@@ -299,18 +334,24 @@ class VaultCryptoEngine(
     }
 
     /**
-     * Encrypts a passphrase-protected streaming container (`GVP2`) with salt header.
+     * Encrypts a passphrase-protected streaming container (`GVP2`) with salt header bound as AAD.
      */
     fun packPortableVaultStream(payloadInput: InputStream, output: OutputStream, passphrase: String): Long {
         val salt = generateSalt(16)
         val key = deriveAesKeyFromPassphrase(passphrase, salt)
+        val header = ByteArrayOutputStream().use { headerOut ->
+            DataOutputStream(headerOut).use { headerData ->
+                headerData.write(PORTABLE_V2_MAGIC.toByteArray(StandardCharsets.US_ASCII))
+                headerData.writeInt(PORTABLE_V2_VERSION)
+                headerData.writeInt(salt.size)
+                headerData.write(salt)
+            }
+            headerOut.toByteArray()
+        }
         val dataOut = DataOutputStream(BufferedOutputStream(output, DEFAULT_CHUNK_SIZE))
-        dataOut.write(PORTABLE_V2_MAGIC.toByteArray(StandardCharsets.US_ASCII))
-        dataOut.writeInt(PORTABLE_V2_VERSION)
-        dataOut.writeInt(salt.size)
-        dataOut.write(salt)
+        dataOut.write(header)
         dataOut.flush()
-        return encryptStream(payloadInput, dataOut, key)
+        return encryptStream(payloadInput, dataOut, key, headerAad = header)
     }
 
     /**
@@ -339,8 +380,17 @@ class VaultCryptoEngine(
                 val saltLen = dataIn.readInt()
                 require(saltLen in 8..64) { "Invalid salt length" }
                 val salt = ByteArray(saltLen).also { dataIn.readFully(it) }
+                val header = ByteArrayOutputStream().use { headerOut ->
+                    DataOutputStream(headerOut).use { headerData ->
+                        headerData.write(magicBytes)
+                        headerData.writeInt(version)
+                        headerData.writeInt(salt.size)
+                        headerData.write(salt)
+                    }
+                    headerOut.toByteArray()
+                }
                 val key = deriveAesKeyFromPassphrase(passphrase, salt)
-                decryptStream(buffered, output, key)
+                decryptStream(buffered, output, key, headerAad = header)
             }
             VAULT_MAGIC -> {
                 buffered.reset()
@@ -357,18 +407,25 @@ class VaultCryptoEngine(
     fun packPortableVaultBlob(payload: ByteArray, passphrase: String): ByteArray {
         val salt = generateSalt(16)
         val key = deriveAesKeyFromPassphrase(passphrase, salt)
-        val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
         val iv = ByteArray(12).also { random.nextBytes(it) }
+        val header = ByteArrayOutputStream().use { headerOut ->
+            DataOutputStream(headerOut).use { headerData ->
+                headerData.write(VAULT_MAGIC.toByteArray(StandardCharsets.US_ASCII))
+                headerData.writeInt(VAULT_FORMAT_VERSION)
+                headerData.writeInt(salt.size)
+                headerData.write(salt)
+                headerData.writeInt(iv.size)
+                headerData.write(iv)
+            }
+            headerOut.toByteArray()
+        }
+        val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+        cipher.updateAAD(header)
         val ciphertext = cipher.doFinal(payload)
         return ByteArrayOutputStream().use { out ->
             DataOutputStream(out).use { data ->
-                data.write(VAULT_MAGIC.toByteArray(StandardCharsets.US_ASCII))
-                data.writeInt(VAULT_FORMAT_VERSION)
-                data.writeInt(salt.size)
-                data.write(salt)
-                data.writeInt(iv.size)
-                data.write(iv)
+                data.write(header)
                 data.writeInt(ciphertext.size)
                 data.write(ciphertext)
             }
@@ -385,20 +442,38 @@ class VaultCryptoEngine(
             val version = data.readInt()
             require(version == VAULT_FORMAT_VERSION) { "Unsupported vault format version: $version" }
             val saltLen = data.readInt()
-            require(saltLen in 8..64) { "Invalid salt length" }
+            require(saltLen in 8..64 && saltLen <= data.available()) { "Invalid salt length" }
             val salt = ByteArray(saltLen).also { data.readFully(it) }
             val ivLen = data.readInt()
-            require(ivLen in 12..32) { "Invalid IV length" }
+            require(ivLen in 12..32 && ivLen <= data.available()) { "Invalid IV length" }
             val iv = ByteArray(ivLen).also { data.readFully(it) }
             val ctLen = data.readInt()
-            require(ctLen > 0) { "Invalid payload size" }
+            require(ctLen in 16..MAX_BLOB_BYTES && ctLen <= data.available()) { "Invalid payload size" }
             val ciphertext = ByteArray(ctLen).also { data.readFully(it) }
             require(data.available() == 0) { "Unexpected trailing bytes in vault archive" }
 
-            val key = deriveAesKeyFromPassphrase(passphrase, salt)
-            val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-            return cipher.doFinal(ciphertext)
+            val header = ByteArrayOutputStream().use { headerOut ->
+                DataOutputStream(headerOut).use { headerData ->
+                    headerData.write(magic)
+                    headerData.writeInt(version)
+                    headerData.writeInt(salt.size)
+                    headerData.write(salt)
+                    headerData.writeInt(iv.size)
+                    headerData.write(iv)
+                }
+                headerOut.toByteArray()
+            }
+            return try {
+                val key = deriveAesKeyFromPassphrase(passphrase, salt)
+                val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+                cipher.updateAAD(header)
+                cipher.doFinal(ciphertext)
+            } finally {
+                Arrays.fill(salt, 0.toByte())
+                Arrays.fill(iv, 0.toByte())
+                Arrays.fill(ciphertext, 0.toByte())
+            }
         }
     }
 
@@ -412,8 +487,12 @@ class VaultCryptoEngine(
         return offset
     }
 
-    private fun chunkAad(index: Long, isFinal: Boolean): ByteArray =
-        ByteBuffer.allocate(9).putLong(index).put(if (isFinal) 1.toByte() else 0.toByte()).array()
+    private fun chunkAad(index: Long, isFinal: Boolean, headerAad: ByteArray = ByteArray(0)): ByteArray =
+        ByteBuffer.allocate(9 + headerAad.size)
+            .putLong(index)
+            .put(if (isFinal) 1.toByte() else 0.toByte())
+            .put(headerAad)
+            .array()
 
     companion object {
         const val DEFAULT_KEY_ALIAS = "glassvault_master_aes256_gcm"
@@ -421,8 +500,11 @@ class VaultCryptoEngine(
         private const val AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding"
         private const val PBKDF2_ALGO = "PBKDF2WithHmacSHA256"
         private const val PBKDF2_ITERATIONS = 120_000
+        private const val HASH_VERSION_PREFIX = "pbkdf2-sha256"
         private const val GCM_TAG_BITS = 128
         const val DEFAULT_CHUNK_SIZE = 64 * 1024
+        private const val MAX_BLOB_BYTES = 16 * 1024 * 1024
+        private const val MAX_LEGACY_MEDIA_BYTES = 128 * 1024 * 1024
         private const val VAULT_MAGIC = "GVLT"
         private const val VAULT_FORMAT_VERSION = 1
         private const val STREAM_MAGIC = "GVS2"
