@@ -313,7 +313,6 @@ class MainActivity : AppCompatActivity() {
                                 onToggleGestureDoubleTap = viewModel::setDoubleTapLockEnabled,
                                 onExportFullBackup = viewModel::exportLauncherBackup,
                                 onImportFullBackup = viewModel::importLauncherBackup,
-                                onOpenStudio = { activeRoute = LauncherRoute.STUDIO },
                                 onOpenControl = { activeRoute = LauncherRoute.CONTROL },
                                 modifier = contentMod
                             )

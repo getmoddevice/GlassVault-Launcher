@@ -70,7 +70,6 @@ fun SettingsAboutScreen(
     onToggleGestureDoubleTap: (Boolean) -> Unit,
     onExportFullBackup: (Uri, String) -> Unit,
     onImportFullBackup: (Uri, String) -> Unit,
-    onOpenStudio: () -> Unit,
     onOpenControl: () -> Unit,
     modifier: Modifier = Modifier
 ) {

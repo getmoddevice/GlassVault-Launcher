@@ -385,43 +385,6 @@ class MediaVaultRepository(
         }
     }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
 
-    private fun resolveImageFormat(mime: String): Pair<Bitmap.CompressFormat, String> = when {
-        mime.contains("png", ignoreCase = true) -> Bitmap.CompressFormat.PNG to "image/png"
-        mime.contains("webp", ignoreCase = true) -> webpCompressFormat() to "image/webp"
-        else -> Bitmap.CompressFormat.JPEG to "image/jpeg"
-    }
-
-    private fun webpCompressFormat(): Bitmap.CompressFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        Bitmap.CompressFormat.WEBP_LOSSY
-    } else {
-        @Suppress("DEPRECATION")
-        Bitmap.CompressFormat.WEBP
-    }
-
-    private fun applyExifOrientation(source: Bitmap, orientation: Int): Bitmap {
-        val matrix = Matrix()
-        when (orientation) {
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
-                matrix.setRotate(180f)
-                matrix.postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_TRANSPOSE -> {
-                matrix.setRotate(90f)
-                matrix.postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
-            ExifInterface.ORIENTATION_TRANSVERSE -> {
-                matrix.setRotate(-90f)
-                matrix.postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
-            else -> return source
-        }
-        return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
-    }
-
     private fun <T> withProducerInputStream(producer: (OutputStream) -> Unit, consumer: (InputStream) -> T): T {
         val input = PipedInputStream(64 * 1024)
         val output = PipedOutputStream(input)
@@ -557,4 +520,41 @@ class MediaVaultRepository(
         const val STREAM_MEDIA_MAGIC = "GVS2"
         const val MIN_EXPORT_PASSPHRASE_LENGTH = 10
     }
+}
+
+private fun resolveImageFormat(mime: String): Pair<Bitmap.CompressFormat, String> = when {
+    mime.contains("png", ignoreCase = true) -> Bitmap.CompressFormat.PNG to "image/png"
+    mime.contains("webp", ignoreCase = true) -> webpCompressFormat() to "image/webp"
+    else -> Bitmap.CompressFormat.JPEG to "image/jpeg"
+}
+
+private fun webpCompressFormat(): Bitmap.CompressFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    Bitmap.CompressFormat.WEBP_LOSSY
+} else {
+    @Suppress("DEPRECATION")
+    Bitmap.CompressFormat.WEBP
+}
+
+private fun applyExifOrientation(source: Bitmap, orientation: Int): Bitmap {
+    val matrix = Matrix()
+    when (orientation) {
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+            matrix.setRotate(180f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.setRotate(90f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+        ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.setRotate(-90f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+        else -> return source
+    }
+    return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
 }

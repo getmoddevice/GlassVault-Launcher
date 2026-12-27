@@ -99,30 +99,7 @@ internal fun HomeWidgetPickerSheet(
             .padding(16.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = false,
-                        onClick = {
-                            onDismiss()
-                            onOpenAppsTab()
-                        },
-                        label = { Text(stringResource(R.string.widget_picker_apps)) }
-                    )
-                    FilterChip(
-                        selected = true,
-                        onClick = {},
-                        label = { Text(stringResource(R.string.widget_picker_widgets)) }
-                    )
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
-                }
-            }
+            WidgetPickerHeader(onDismiss = onDismiss, onOpenAppsTab = onOpenAppsTab)
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
@@ -157,6 +134,34 @@ internal fun HomeWidgetPickerSheet(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WidgetPickerHeader(onDismiss: () -> Unit, onOpenAppsTab: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = false,
+                onClick = {
+                    onDismiss()
+                    onOpenAppsTab()
+                },
+                label = { Text(stringResource(R.string.widget_picker_apps)) }
+            )
+            FilterChip(
+                selected = true,
+                onClick = {},
+                label = { Text(stringResource(R.string.widget_picker_widgets)) }
+            )
+        }
+        IconButton(onClick = onDismiss) {
+            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
         }
     }
 }
@@ -217,53 +222,7 @@ private fun GroupedWidgetRow(
     }
     GlassCard(cornerRadius = 18.dp) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { onToggleExpand() },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (appIcon != null) {
-                    Image(
-                        bitmap = appIcon,
-                        contentDescription = group.appLabel,
-                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(accentColor.copy(alpha = 0.25f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(group.appLabel.take(1), color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    group.appLabel,
-                    modifier = Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = accentColor.copy(alpha = 0.18f)
-                ) {
-                    Text(
-                        "${group.providers.size}",
-                        color = accentColor,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-                Icon(
-                    if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            GroupedWidgetHeader(group, appIcon, expanded, accentColor, onToggleExpand)
             if (expanded) {
                 Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -301,13 +260,69 @@ private fun GroupedWidgetRow(
     }
 }
 
-private fun widgetCellLabel(info: AppWidgetProviderInfo): String =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val w = info.targetCellWidth.coerceAtLeast(1)
-        val h = info.targetCellHeight.coerceAtLeast(1)
-        "${w}×${h}"
-    } else {
-        val w = ((info.minWidth + 30) / 70).coerceAtLeast(1)
-        val h = ((info.minHeight + 30) / 70).coerceAtLeast(1)
-        "${w}×${h}"
+@Composable
+private fun GroupedWidgetHeader(
+    group: GroupedWidgetApp,
+    appIcon: androidx.compose.ui.graphics.ImageBitmap?,
+    expanded: Boolean,
+    accentColor: Color,
+    onToggleExpand: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { onToggleExpand() },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (appIcon != null) {
+            Image(
+                bitmap = appIcon,
+                contentDescription = group.appLabel,
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accentColor.copy(alpha = 0.25f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(group.appLabel.take(1), color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            group.appLabel,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = accentColor.copy(alpha = 0.18f)
+        ) {
+            Text(
+                "${group.providers.size}",
+                color = accentColor,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+        }
+        Icon(
+            if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
+}
+
+private fun widgetCellLabel(info: AppWidgetProviderInfo): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val w = info.targetCellWidth.coerceAtLeast(1)
+    val h = info.targetCellHeight.coerceAtLeast(1)
+    "$w×$h"
+} else {
+    val w = ((info.minWidth + 30) / 70).coerceAtLeast(1)
+    val h = ((info.minHeight + 30) / 70).coerceAtLeast(1)
+    "$w×$h"
+}

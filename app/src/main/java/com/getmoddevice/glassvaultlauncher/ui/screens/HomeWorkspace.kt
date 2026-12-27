@@ -175,13 +175,7 @@ internal fun HomeModeView(
             }
             HomeFolderStrip(preferences.folders, accentColor, onOpenFolder)
             HomePinnedAppsGrid(
-                apps = apps,
-                preferences = preferences,
-                unreadBadges = unreadBadges,
-                sensorPitch = sensorPitch,
-                sensorRoll = sensorRoll,
-                onAppClick = onAppClick,
-                onAppLongPress = onAppLongPress
+                apps, preferences, unreadBadges, sensorPitch, sensorRoll, onAppClick, onAppLongPress
             )
             HomeWidgetWorkspace(
                 modifier = Modifier.weight(1f),
@@ -200,46 +194,82 @@ internal fun HomeModeView(
                 onWidgetStatesChanged = onUpdateHomeWidgets,
                 onWidgetError = onWidgetError
             )
-            if (isEditMode) {
-                HomeEditModeDock(
-                    accentColor = accentColor,
-                    onWallpapers = {
-                        isEditMode = false
-                        onOpenStudio()
-                    },
-                    onSystemStyle = {
-                        isEditMode = false
-                        onOpenSettings()
-                    },
-                    onWidgets = {
-                        isEditMode = false
-                        showWidgetPicker = true
-                    },
-                    onSettings = {
-                        isEditMode = false
-                        onOpenSettings()
-                    }
-                )
-            } else {
-                DockRow(
-                    apps = apps,
-                    dockSlots = preferences.dockSlots,
-                    unreadBadges = unreadBadges,
-                    accentColor = accentColor,
-                    sensorPitch = sensorPitch,
-                    sensorRoll = sensorRoll,
-                    onAppClick = onAppClick,
-                    onOpenDrawer = onOpenDrawer,
-                    onOpenVault = onOpenVault,
-                    onEditDockRole = onEditDockRole,
-                    onMoveDockSlot = onMoveDockSlot
-                )
-            }
+            HomeBottomBar(
+                isEditMode = isEditMode,
+                apps = apps,
+                preferences = preferences,
+                unreadBadges = unreadBadges,
+                accentColor = accentColor,
+                sensorPitch = sensorPitch,
+                sensorRoll = sensorRoll,
+                onExitEditMode = { isEditMode = false },
+                onOpenStudio = onOpenStudio,
+                onOpenSettings = onOpenSettings,
+                onOpenWidgets = { showWidgetPicker = true },
+                onAppClick = onAppClick,
+                onOpenDrawer = onOpenDrawer,
+                onOpenVault = onOpenVault,
+                onEditDockRole = onEditDockRole,
+                onMoveDockSlot = onMoveDockSlot
+            )
         }
+        if (showGestureManual) GestureManualDialog(onDismiss = { showGestureManual = false })
+    }
+}
 
-        if (showGestureManual) {
-            GestureManualDialog(onDismiss = { showGestureManual = false })
-        }
+@Composable
+private fun HomeBottomBar(
+    isEditMode: Boolean,
+    apps: List<LoadedAppRecord>,
+    preferences: LauncherPreferences,
+    unreadBadges: Map<String, Int>,
+    accentColor: Color,
+    sensorPitch: Float,
+    sensorRoll: Float,
+    onExitEditMode: () -> Unit,
+    onOpenStudio: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenWidgets: () -> Unit,
+    onAppClick: (LoadedAppRecord) -> Unit,
+    onOpenDrawer: () -> Unit,
+    onOpenVault: () -> Unit,
+    onEditDockRole: (String) -> Unit,
+    onMoveDockSlot: (Int, Int) -> Unit
+) {
+    if (isEditMode) {
+        HomeEditModeDock(
+            accentColor = accentColor,
+            onWallpapers = {
+                onExitEditMode()
+                onOpenStudio()
+            },
+            onSystemStyle = {
+                onExitEditMode()
+                onOpenSettings()
+            },
+            onWidgets = {
+                onExitEditMode()
+                onOpenWidgets()
+            },
+            onSettings = {
+                onExitEditMode()
+                onOpenSettings()
+            }
+        )
+    } else {
+        DockRow(
+            apps = apps,
+            dockSlots = preferences.dockSlots,
+            unreadBadges = unreadBadges,
+            accentColor = accentColor,
+            sensorPitch = sensorPitch,
+            sensorRoll = sensorRoll,
+            onAppClick = onAppClick,
+            onOpenDrawer = onOpenDrawer,
+            onOpenVault = onOpenVault,
+            onEditDockRole = onEditDockRole,
+            onMoveDockSlot = onMoveDockSlot
+        )
     }
 }
 
@@ -430,59 +460,17 @@ private fun HomeWidgetWorkspace(
     }
 
     Box(
-        modifier = modifier.fillMaxWidth().pointerInput(Unit) {
-            var totalY = 0f
-            var totalX = 0f
-            var startX = 0f
-            detectDragGestures(
-                onDragStart = { offset ->
-                    totalY = 0f
-                    totalX = 0f
-                    startX = offset.x
-                },
-                onDragEnd = {
-                    if (abs(totalY) > abs(totalX)) {
-                        when {
-                            totalY < -140f -> onOpenDrawer()
-                            totalY > 180f && startX > size.width * 0.65f -> onOpenControlCenter()
-                            totalY > 180f -> onOpenVault()
-                        }
-                    }
-                }
-            ) { change, drag ->
-                totalY += drag.y
-                totalX += drag.x
-                if (abs(totalY) > 24f && abs(totalY) > abs(totalX)) change.consume()
-            }
-        }
+        modifier = modifier
+            .fillMaxWidth()
+            .homeVerticalGestures(onOpenDrawer, onOpenControlCenter, onOpenVault)
     ) {
         if (showTipsPopup) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+            HomeTipsPopup(
+                accentColor = accentColor,
+                onOpenGestureManual = onOpenGestureManual,
+                onDismissTipsPopup = onDismissTipsPopup,
                 modifier = Modifier.align(Alignment.TopStart).padding(top = 12.dp, end = 24.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_tips_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    IconButton(onClick = onOpenGestureManual) {
-                        Icon(
-                            Icons.Rounded.Info,
-                            contentDescription = stringResource(R.string.gestures_title),
-                            tint = accentColor
-                        )
-                    }
-                    TextButton(onClick = onDismissTipsPopup) {
-                        Text(stringResource(R.string.home_tips_got_it))
-                    }
-                }
-            }
+            )
         }
         widgets.forEachIndexed { index, widget ->
             HomeWidgetCard(
@@ -518,6 +506,71 @@ private fun HomeWidgetWorkspace(
                 },
                 onOpenAppsTab = onOpenDrawer
             )
+        }
+    }
+}
+
+private fun Modifier.homeVerticalGestures(
+    onOpenDrawer: () -> Unit,
+    onOpenControlCenter: () -> Unit,
+    onOpenVault: () -> Unit
+): Modifier = pointerInput(Unit) {
+    var totalY = 0f
+    var totalX = 0f
+    var startX = 0f
+    detectDragGestures(
+        onDragStart = { offset ->
+            totalY = 0f
+            totalX = 0f
+            startX = offset.x
+        },
+        onDragEnd = {
+            if (abs(totalY) > abs(totalX)) {
+                when {
+                    totalY < -140f -> onOpenDrawer()
+                    totalY > 180f && startX > size.width * 0.65f -> onOpenControlCenter()
+                    totalY > 180f -> onOpenVault()
+                }
+            }
+        }
+    ) { change, drag ->
+        totalY += drag.y
+        totalX += drag.x
+        if (abs(totalY) > 24f && abs(totalY) > abs(totalX)) change.consume()
+    }
+}
+
+@Composable
+private fun HomeTipsPopup(
+    accentColor: Color,
+    onOpenGestureManual: () -> Unit,
+    onDismissTipsPopup: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+        modifier = modifier
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.home_tips_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            IconButton(onClick = onOpenGestureManual) {
+                Icon(
+                    Icons.Rounded.Info,
+                    contentDescription = stringResource(R.string.gestures_title),
+                    tint = accentColor
+                )
+            }
+            TextButton(onClick = onDismissTipsPopup) {
+                Text(stringResource(R.string.home_tips_got_it))
+            }
         }
     }
 }
