@@ -3,19 +3,23 @@ package com.getmoddevice.glassvaultlauncher.data.icons
 import com.getmoddevice.glassvaultlauncher.domain.model.AppFilterConfig
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
+import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.xmlpull.v1.XmlPullParser
 
 /**
  * Parses standard Android icon pack `appfilter.xml` files locally without network calls.
- * Supports `<item component="ComponentInfo{pkg/cls}" drawable="icon_name" />`,
- * `<iconback>`, `<iconupon>`, and `<scale factor="0.86" />`.
+ * Hardened against XXE, entity expansion, and oversized XML payloads.
  */
 object AppFilterParser {
 
+    const val MAX_XML_BYTES = 2 * 1024 * 1024
+
     fun parse(xmlContent: String): AppFilterConfig {
         if (xmlContent.isBlank()) return AppFilterConfig()
+        val bytes = xmlContent.toByteArray(StandardCharsets.UTF_8)
+        require(bytes.size <= MAX_XML_BYTES) { "appfilter.xml exceeds maximum size (2 MB)" }
 
         val mappings = LinkedHashMap<String, String>()
         val iconBacks = mutableListOf<String>()
@@ -24,10 +28,15 @@ object AppFilterParser {
 
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
+            isXIncludeAware = false
+            isExpandEntityReferences = false
+            runCatching { setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true) }
+            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+            runCatching { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
         }
-        val doc = factory.newDocumentBuilder().parse(
-            ByteArrayInputStream(xmlContent.toByteArray(StandardCharsets.UTF_8))
-        )
+        val doc = factory.newDocumentBuilder().parse(ByteArrayInputStream(bytes))
         val root = doc.documentElement ?: return AppFilterConfig()
         val children = root.childNodes
 

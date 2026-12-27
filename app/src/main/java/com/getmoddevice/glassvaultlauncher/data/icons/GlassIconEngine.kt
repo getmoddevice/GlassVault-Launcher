@@ -6,6 +6,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import com.getmoddevice.glassvaultlauncher.domain.model.GlassTintPreset
 import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
 import kotlin.math.abs
 
@@ -30,7 +31,9 @@ object GlassIconEngine {
     fun extractDominantHue(drawable: Drawable?, fallbackPackage: String): Float {
         if (drawable == null) return fallbackHue(fallbackPackage)
         val sampled = runCatching {
-            val targetDrawable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is AdaptiveIconDrawable) {
+            val targetDrawable = if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is AdaptiveIconDrawable
+            ) {
                 drawable.foreground ?: drawable
             } else {
                 drawable
@@ -87,54 +90,43 @@ object GlassIconEngine {
         return abs(hash % 360).toFloat()
     }
 
+    private const val MAX_CACHE_ENTRIES = 256
+    private val paletteCache = object : LinkedHashMap<String, GlassIconPalette>(MAX_CACHE_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, GlassIconPalette>?): Boolean =
+            size > MAX_CACHE_ENTRIES
+    }
+
+    fun clearPaletteCache() {
+        synchronized(paletteCache) { paletteCache.clear() }
+    }
+
+    fun resolveHue(dominantHue: Float, tintPreset: GlassTintPreset): Float = tintPreset.fixedHue ?: dominantHue
+
     fun computePalette(
         hue: Float,
         style: IconPackStyle,
-        isDarkSurface: Boolean = true
+        isDarkSurface: Boolean = true,
+        tintPreset: GlassTintPreset = GlassTintPreset.AUTO_MATCH
     ): GlassIconPalette {
-        val normalizedHue = ((hue % 360f) + 360f) % 360f
-        return when (style) {
-            IconPackStyle.VIVID_GLASS -> {
-                val top = hslToArgb(normalizedHue, 0.88f, 0.62f, 232)
-                val bottom = hslToArgb((normalizedHue + 22f) % 360f, 0.92f, 0.36f, 240)
-                val rim = hslToArgb(normalizedHue, 0.95f, 0.85f, 225)
-                val bevel = argb(145, 255, 255, 255)
-                val shadow = hslToArgb(normalizedHue, 0.80f, 0.18f, 140)
-                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, WHITE_ARGB)
-            }
-            IconPackStyle.OBSIDIAN_MONO -> {
-                val top = if (isDarkSurface) 0xE61E293B.toInt() else 0xE6334155.toInt()
-                val bottom = 0xF2090D16.toInt()
-                val rim = hslToArgb(normalizedHue, 0.25f, 0.80f, 140)
-                val bevel = argb(95, 226, 232, 240)
-                val shadow = argb(165, 0, 0, 0)
-                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, 0xFFF1F5F9.toInt())
-            }
-            IconPackStyle.NEON_RIM -> {
-                val top = hslToArgb(normalizedHue, 0.55f, 0.16f, 238)
-                val bottom = hslToArgb((normalizedHue + 28f) % 360f, 0.65f, 0.10f, 245)
-                val rim = hslToArgb(normalizedHue, 1.0f, 0.65f, 255)
-                val bevel = hslToArgb((normalizedHue + 18f) % 360f, 0.95f, 0.72f, 210)
-                val shadow = hslToArgb(normalizedHue, 1.0f, 0.45f, 165)
-                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, rim)
-            }
-            IconPackStyle.PASTEL_FROST -> {
-                val top = hslToArgb(normalizedHue, 0.72f, 0.82f, 220)
-                val bottom = hslToArgb((normalizedHue + 18f) % 360f, 0.65f, 0.68f, 225)
-                val rim = argb(235, 255, 255, 255)
-                val bevel = argb(175, 255, 255, 255)
-                val shadow = hslToArgb(normalizedHue, 0.45f, 0.30f, 95)
-                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, 0xFF0F172A.toInt())
-            }
-            IconPackStyle.ADAPTIVE_ORIGINAL -> {
-                val top = hslToArgb(normalizedHue, 0.75f, 0.54f, 245)
-                val bottom = hslToArgb(normalizedHue, 0.80f, 0.42f, 250)
-                val rim = argb(180, 255, 255, 255)
-                val bevel = argb(110, 255, 255, 255)
-                val shadow = argb(110, 0, 0, 0)
-                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, WHITE_ARGB)
-            }
-        }
+        val effectiveHue = ((resolveHue(hue, tintPreset) % 360f) + 360f) % 360f
+        val cacheKey = "${style.id}:${tintPreset.id}:$isDarkSurface:${effectiveHue.toInt()}"
+        synchronized(paletteCache) { paletteCache[cacheKey] }?.let { return it }
+        val palette = computePaletteUncached(effectiveHue, style, isDarkSurface)
+        synchronized(paletteCache) { paletteCache[cacheKey] = palette }
+        return palette
+    }
+
+    private fun computePaletteUncached(
+        normalizedHue: Float,
+        style: IconPackStyle,
+        isDarkSurface: Boolean
+    ): GlassIconPalette = when (style) {
+        IconPackStyle.LIQUID_GLASS,
+        IconPackStyle.CRYSTAL_CLEAR,
+        IconPackStyle.SMOKED_GLASS,
+        IconPackStyle.AURORA_GLASS,
+        IconPackStyle.VELVET_MATTE -> computeModernGlassPalette(normalizedHue, style)
+        else -> computeClassicGlassPalette(normalizedHue, style, isDarkSurface)
     }
 
     /**
@@ -184,12 +176,116 @@ object GlassIconEngine {
         val b = ((bf + m) * 255f).toInt().coerceIn(0, 255)
         return argb(alpha, r, g, b)
     }
+}
 
-    private const val WHITE_ARGB: Int = 0xFFFFFFFF.toInt()
+private const val WHITE_ARGB: Int = 0xFFFFFFFF.toInt()
 
-    private fun argb(alpha: Int, red: Int, green: Int, blue: Int): Int =
-        ((alpha.coerceIn(0, 255) shl 24) or
-            (red.coerceIn(0, 255) shl 16) or
-            (green.coerceIn(0, 255) shl 8) or
-            blue.coerceIn(0, 255))
+private fun argb(alpha: Int, red: Int, green: Int, blue: Int): Int = (
+    (alpha.coerceIn(0, 255) shl 24) or
+        (red.coerceIn(0, 255) shl 16) or
+        (green.coerceIn(0, 255) shl 8) or
+        blue.coerceIn(0, 255)
+    )
+
+private fun computeModernGlassPalette(normalizedHue: Float, style: IconPackStyle): GlassIconPalette = when (style) {
+    IconPackStyle.LIQUID_GLASS -> GlassIconPalette(
+        normalizedHue,
+        GlassIconEngine.hslToArgb(normalizedHue, 0.82f, 0.68f, 200),
+        GlassIconEngine.hslToArgb((normalizedHue + 26f) % 360f, 0.88f, 0.44f, 222),
+        argb(235, 255, 255, 255),
+        argb(165, 255, 255, 255),
+        GlassIconEngine.hslToArgb(normalizedHue, 0.72f, 0.22f, 125),
+        WHITE_ARGB
+    )
+    IconPackStyle.CRYSTAL_CLEAR -> GlassIconPalette(
+        normalizedHue,
+        GlassIconEngine.hslToArgb(normalizedHue, 0.38f, 0.86f, 150),
+        GlassIconEngine.hslToArgb((normalizedHue + 16f) % 360f, 0.42f, 0.72f, 165),
+        argb(245, 255, 255, 255),
+        argb(190, 255, 255, 255),
+        argb(85, 15, 23, 42),
+        WHITE_ARGB
+    )
+    IconPackStyle.SMOKED_GLASS -> GlassIconPalette(
+        normalizedHue,
+        GlassIconEngine.hslToArgb(normalizedHue, 0.32f, 0.26f, 210),
+        GlassIconEngine.hslToArgb((normalizedHue + 12f) % 360f, 0.36f, 0.14f, 230),
+        argb(145, 226, 232, 240),
+        argb(95, 255, 255, 255),
+        argb(165, 0, 0, 0),
+        0xFFF8FAFC.toInt()
+    )
+    IconPackStyle.AURORA_GLASS -> GlassIconPalette(
+        normalizedHue,
+        GlassIconEngine.hslToArgb(normalizedHue, 0.92f, 0.58f, 225),
+        GlassIconEngine.hslToArgb((normalizedHue + 95f) % 360f, 0.88f, 0.42f, 235),
+        GlassIconEngine.hslToArgb((normalizedHue + 45f) % 360f, 0.95f, 0.84f, 230),
+        argb(150, 255, 255, 255),
+        GlassIconEngine.hslToArgb((normalizedHue + 60f) % 360f, 0.78f, 0.20f, 145),
+        WHITE_ARGB
+    )
+    else -> GlassIconPalette(
+        normalizedHue,
+        GlassIconEngine.hslToArgb(normalizedHue, 0.46f, 0.42f, 242),
+        GlassIconEngine.hslToArgb((normalizedHue + 10f) % 360f, 0.50f, 0.28f, 248),
+        GlassIconEngine.hslToArgb(normalizedHue, 0.38f, 0.64f, 175),
+        argb(70, 255, 255, 255),
+        GlassIconEngine.hslToArgb(normalizedHue, 0.42f, 0.14f, 150),
+        0xFFF8FAFC.toInt()
+    )
+}
+
+private fun computeClassicGlassPalette(
+    normalizedHue: Float,
+    style: IconPackStyle,
+    isDarkSurface: Boolean
+): GlassIconPalette = when (style) {
+    IconPackStyle.VIVID_GLASS -> GlassIconPalette(
+        normalizedHue,
+        GlassIconEngine.hslToArgb(normalizedHue, 0.88f, 0.62f, 232),
+        GlassIconEngine.hslToArgb((normalizedHue + 22f) % 360f, 0.92f, 0.36f, 240),
+        GlassIconEngine.hslToArgb(normalizedHue, 0.95f, 0.85f, 225),
+        argb(145, 255, 255, 255),
+        GlassIconEngine.hslToArgb(normalizedHue, 0.80f, 0.18f, 140),
+        WHITE_ARGB
+    )
+    IconPackStyle.OBSIDIAN_MONO -> GlassIconPalette(
+        normalizedHue,
+        if (isDarkSurface) 0xE61E293B.toInt() else 0xE6334155.toInt(),
+        0xF2090D16.toInt(),
+        GlassIconEngine.hslToArgb(normalizedHue, 0.25f, 0.80f, 140),
+        argb(95, 226, 232, 240),
+        argb(165, 0, 0, 0),
+        0xFFF1F5F9.toInt()
+    )
+    IconPackStyle.NEON_RIM -> {
+        val rim = GlassIconEngine.hslToArgb(normalizedHue, 1.0f, 0.65f, 255)
+        GlassIconPalette(
+            normalizedHue,
+            GlassIconEngine.hslToArgb(normalizedHue, 0.55f, 0.16f, 238),
+            GlassIconEngine.hslToArgb((normalizedHue + 28f) % 360f, 0.65f, 0.10f, 245),
+            rim,
+            GlassIconEngine.hslToArgb((normalizedHue + 18f) % 360f, 0.95f, 0.72f, 210),
+            GlassIconEngine.hslToArgb(normalizedHue, 1.0f, 0.45f, 165),
+            rim
+        )
+    }
+    IconPackStyle.PASTEL_FROST -> GlassIconPalette(
+        normalizedHue,
+        GlassIconEngine.hslToArgb(normalizedHue, 0.72f, 0.82f, 220),
+        GlassIconEngine.hslToArgb((normalizedHue + 18f) % 360f, 0.65f, 0.68f, 225),
+        argb(235, 255, 255, 255),
+        argb(175, 255, 255, 255),
+        GlassIconEngine.hslToArgb(normalizedHue, 0.45f, 0.30f, 95),
+        0xFF0F172A.toInt()
+    )
+    else -> GlassIconPalette(
+        normalizedHue,
+        GlassIconEngine.hslToArgb(normalizedHue, 0.75f, 0.54f, 245),
+        GlassIconEngine.hslToArgb(normalizedHue, 0.80f, 0.42f, 250),
+        argb(180, 255, 255, 255),
+        argb(110, 255, 255, 255),
+        argb(110, 0, 0, 0),
+        WHITE_ARGB
+    )
 }

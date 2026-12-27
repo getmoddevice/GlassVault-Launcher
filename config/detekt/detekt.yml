@@ -8,6 +8,7 @@ naming:
     ignoreAnnotated: ['Composable']
 
 complexity:
+  # Slightly relaxed for Jetpack Compose screen files and state-mapping functions.
   LongMethod:
     threshold: 80
   LongParameterList:
@@ -19,6 +20,7 @@ complexity:
     thresholdInClasses: 25
 
 style:
+  # Disabled so Compose dp/alpha/color literals remain readable inline.
   MagicNumber:
     active: false
   MaxLineLength:

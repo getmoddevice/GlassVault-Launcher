@@ -6,16 +6,26 @@
     <scale factor="0.86" />
     <item component="ComponentInfo{com.android.dialer/com.android.dialer.MainActivity}" drawable="glass_phone" />
     <item component="ComponentInfo{com.google.android.dialer/com.google.android.dialer.extensions.GoogleDialtactsActivity}" drawable="glass_phone" />
+    <item component="ComponentInfo{com.android.contacts/com.android.contacts.activities.PeopleActivity}" drawable="glass_contacts" />
+    <item component="ComponentInfo{com.google.android.contacts/com.google.android.contacts.activities.PeopleActivity}" drawable="glass_contacts" />
     <item component="ComponentInfo{com.android.mms/com.android.mms.ui.ConversationList}" drawable="glass_messages" />
     <item component="ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity}" drawable="glass_messages" />
     <item component="ComponentInfo{com.android.camera2/com.android.camera.CameraLauncher}" drawable="glass_camera" />
     <item component="ComponentInfo{com.google.android.GoogleCamera/com.android.camera.CameraLauncher}" drawable="glass_camera" />
-    <item component="ComponentInfo{com.android.chrome/com.google.android.apps.chrome.Main}" drawable="glass_browser" />
+    <item component="ComponentInfo{com.android.gallery3d/com.android.gallery3d.app.GalleryActivity}" drawable="glass_gallery" />
+    <item component="ComponentInfo{com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity}" drawable="glass_gallery" />
+    <item component="ComponentInfo{com.android.chrome/com.android.apps.chrome.Main}" drawable="glass_browser" />
+    <item component="ComponentInfo{org.mozilla.firefox/org.mozilla.firefox.App}" drawable="glass_browser" />
     <item component="ComponentInfo{com.android.settings/com.android.settings.Settings}" drawable="glass_settings" />
     <item component="ComponentInfo{com.android.calculator2/com.android.calculator2.Calculator}" drawable="glass_calculator" />
     <item component="ComponentInfo{com.google.android.calculator/com.android.calculator2.Calculator}" drawable="glass_calculator" />
     <item component="ComponentInfo{com.android.deskclock/com.android.deskclock.DeskClock}" drawable="glass_clock" />
-    <item component="ComponentInfo{com.google.android.deskclock/com.android.deskclock.DeskClock}" drawable="glass_clock" />
+    <item component="ComponentInfo{com.android.calendar/com.android.calendar.AllInOneActivity}" drawable="glass_calendar" />
+    <item component="ComponentInfo{com.google.android.calendar/com.google.android.calendar.AllInOneActivity}" drawable="glass_calendar" />
     <item component="ComponentInfo{com.android.documentsui/com.android.documentsui.LauncherActivity}" drawable="glass_files" />
+    <item component="ComponentInfo{com.google.android.documentsui/com.android.documentsui.files.FilesActivity}" drawable="glass_files" />
+    <item component="ComponentInfo{org.fdroid.fdroid/org.fdroid.fdroid.views.main.MainActivity}" drawable="glass_store" />
+    <item component="ComponentInfo{com.fsck.k9/com.fsck.k9.activity.MessageList}" drawable="glass_mail" />
+    <item component="ComponentInfo{de.danoeh.antennapod/de.danoeh.antennapod.activity.MainActivity}" drawable="glass_podcast" />
     <item component="ComponentInfo{com.getmoddevice.glassvaultlauncher/com.getmoddevice.glassvaultlauncher.MainActivity}" drawable="glass_vault" />
 </resources>

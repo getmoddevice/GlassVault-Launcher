@@ -1,6 +1,6 @@
 # Privacy Policy — GlassVault Launcher
 
-Developer: GETMODDEVICE — Md Jubair (ডেভেলপড বাই মোহাম্মদ জুবায়ের)
+Developer: GETMODDEVICE — Md Jubair (Developed by Md Jubair)
 Effective date: December 25, 2026
 
 ## Data Handling
@@ -23,6 +23,10 @@ The optional recovery key is generated locally with `SecureRandom` and shown to 
 ## App Hiding
 
 On a non-rooted Android device, hiding an app removes it from GlassVault Launcher's home screen, drawer, and search. Android System Settings and the app store still list installed packages.
+
+## Lock Screen & Device Admin
+
+GlassVault Launcher offers an in-app **Lock Animation Preview** and optional **Device Admin** (`DevicePolicyManager.lockNow()`) so double-tap can truly lock the screen. Users can also apply built-in or gallery wallpapers to the system Lock Screen via `WallpaperManager.FLAG_LOCK`. On non-rooted Android devices, launchers cannot replace the OEM biometric/PIN keyguard itself.
 
 ## Backups
 

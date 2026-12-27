@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
 }
@@ -27,7 +28,7 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a")
+            include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = true
         }
     }
@@ -39,18 +40,31 @@ android {
             keystorePropsFile.inputStream().use { keystoreProps.load(it) }
         }
 
-        val keystorePath = (keystoreProps.getProperty("storeFile")
-            ?: System.getenv("KEYSTORE_PATH"))?.let { path ->
+        val keystorePath = (
+            keystoreProps.getProperty("storeFile")
+                ?: System.getenv("KEYSTORE_PATH")
+            )?.let { path ->
             val f = file(path)
             if (f.exists()) f else rootProject.file(path)
         }
 
         if (keystorePath != null && keystorePath.exists()) {
+            val resolvedStorePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
+            val resolvedKeyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
+            val resolvedKeyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+            if (resolvedStorePassword.isNullOrBlank() ||
+                resolvedKeyAlias.isNullOrBlank() ||
+                resolvedKeyPassword.isNullOrBlank()
+            ) {
+                throw GradleException(
+                    "Release signing credentials missing: storePassword, keyAlias, and keyPassword must be set."
+                )
+            }
             create("release") {
                 storeFile = keystorePath
-                storePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD") ?: ""
-                keyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS") ?: "upload"
-                keyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD") ?: ""
+                storePassword = resolvedStorePassword
+                keyAlias = resolvedKeyAlias
+                keyPassword = resolvedKeyPassword
             }
         }
     }
@@ -107,17 +121,16 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
@@ -129,7 +142,10 @@ dependencies {
 ktlint {
     android.set(true)
     ignoreFailures.set(false)
-    baseline.set(file("$rootDir/config/ktlint/baseline.xml"))
+    val baselineFile = file("$rootDir/config/ktlint/baseline.xml")
+    if (baselineFile.exists()) {
+        baseline.set(baselineFile)
+    }
 }
 
 detekt {

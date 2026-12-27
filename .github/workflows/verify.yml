@@ -82,6 +82,56 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Build signed release APKs and record sizes
+        if: success()
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set +x
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing required release signing secret(s): KEYSTORE_BASE64, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD"
+            exit 1
+          fi
+          KEYSTORE_FILE="$RUNNER_TEMP/glassvault-release.jks"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          export KEYSTORE_PATH="$KEYSTORE_FILE"
+          ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee -a reports-build/build-test.log
+          rm -rf ci-release-apks
+          mkdir -p ci-release-apks
+          cp app/build/outputs/apk/release/*.apk ci-release-apks/
+          if ls ci-release-apks/*-unsigned.apk >/dev/null 2>&1; then
+            echo "::error::Unsigned release APK detected; signing did not apply"
+            exit 1
+          fi
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          {
+            echo "### Signed Release APK Sizes"
+            echo "| APK | Bytes | MB |"
+            echo "| --- | ---: | ---: |"
+            for apk in ci-release-apks/*.apk; do
+              "$APKSIGNER" verify "$apk"
+              bytes=$(wc -c < "$apk")
+              mb=$(awk -v b="$bytes" 'BEGIN { printf "%.2f", b / 1048576 }')
+              echo "| $(basename "$apk") | $bytes | $mb MB |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload release APKs
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-release-apks
+          path: ci-release-apks/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload build and test reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -285,6 +335,7 @@ jobs:
               raise SystemExit(1)
 
       - name: Upload verification result for PR comment
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ci-result

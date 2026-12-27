@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:inset="8dp">
-    <bitmap android:src="@drawable/ic_launcher_foreground_asset" android:gravity="fill" />
-</inset>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer glass shield silhouette -->
+    <path
+        android:fillColor="#2238BDF8"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2.8"
+        android:strokeLineJoin="round"
+        android:pathData="M54,23 L78,32 L78,53 C78,68 67,79 54,85 C41,79 30,68 30,53 L30,32 Z" />
+    <!-- Inner frosted vault facet -->
+    <path
+        android:fillColor="#550EA5E9"
+        android:strokeColor="#BAE6FD"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round"
+        android:pathData="M54,31 L71,37.5 L71,52.5 C71,63.5 63.5,71.5 54,76 C44.5,71.5 37,63.5 37,52.5 L37,37.5 Z" />
+    <!-- Keyhole -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M54,46 A5.5,5.5 0 1,1 53.99,46 Z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M51.5,54 L56.5,54 L58,64 L50,64 Z" />
+</vector>

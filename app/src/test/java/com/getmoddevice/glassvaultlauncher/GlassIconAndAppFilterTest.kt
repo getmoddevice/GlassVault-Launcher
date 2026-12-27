@@ -51,7 +51,10 @@ class GlassIconAndAppFilterTest {
         assertEquals(listOf("glass_back_1"), parsed.iconBacks)
         assertEquals(listOf("glass_rim_1"), parsed.iconUpons)
         assertEquals("glass_browser", parsed.mappings["com.android.chrome"])
-        assertEquals("glass_settings", parsed.mappings["ComponentInfo{com.android.settings/com.android.settings.Settings}"])
+        assertEquals(
+            "glass_settings",
+            parsed.mappings["ComponentInfo{com.android.settings/com.android.settings.Settings}"]
+        )
     }
 
     @Test

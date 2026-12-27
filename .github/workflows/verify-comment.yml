@@ -7,7 +7,6 @@ on:
 
 permissions:
   actions: read
-  contents: read
   pull-requests: write
 
 jobs:
@@ -29,12 +28,33 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const body = fs.readFileSync('ci-result/verify-comment.md', 'utf8');
-            const prNumber = Number(fs.readFileSync('ci-result/pr-number', 'utf8').trim());
-            if (!Number.isInteger(prNumber) || prNumber <= 0) {
+            const workflowRun = context.payload.workflow_run;
+            if (!workflowRun || !workflowRun.conclusion) {
+              core.info('Workflow run conclusion missing; skipping comment.');
+              return;
+            }
+            const bodyPath = 'ci-result/verify-comment.md';
+            const prPath = 'ci-result/pr-number';
+            if (!fs.existsSync(bodyPath) || !fs.existsSync(prPath)) {
+              core.info('ci-result artifact files missing; skipping comment.');
+              return;
+            }
+            const prNumber = Number(fs.readFileSync(prPath, 'utf8').trim());
+            const allowedPrs = (workflowRun.pull_requests || []).map(pr => pr.number);
+            if (!Number.isInteger(prNumber) || prNumber <= 0 || !allowedPrs.includes(prNumber)) {
+              core.warning(`Ignoring invalid or mismatched PR number: ${prNumber}`);
               return;
             }
             const marker = '<!-- glassvault-verify-comment -->';
+            let body = fs.readFileSync(bodyPath, 'utf8');
+            if (!body.includes(marker)) {
+              core.warning('Verification comment marker missing; skipping comment.');
+              return;
+            }
+            const maxChars = 65536;
+            if (body.length > maxChars) {
+              body = body.slice(0, maxChars - 64) + '\n\n...(truncated to fit GitHub limit)';
+            }
             const { owner, repo } = context.repo;
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner,
@@ -42,7 +62,9 @@ jobs:
               issue_number: prNumber,
               per_page: 100
             });
-            const existing = comments.find(c => c.body && c.body.includes(marker));
+            const existing = comments.find(
+              c => c.user?.login === 'github-actions[bot]' && c.body && c.body.includes(marker)
+            );
             if (existing) {
               await github.rest.issues.updateComment({
                 owner,
