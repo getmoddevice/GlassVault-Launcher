@@ -18,3 +18,8 @@ captures/
 downloadable-apk/
 installable-debug-apk/
 release-artifacts/
+node_modules/
+dist/
+.env
+.env.*
+*.local

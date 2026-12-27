@@ -15,7 +15,8 @@ SCRATCH_NAME = re.compile(r"(^_tmp_|^scratch|\.bak$|\.orig$|(^|/)server\.log$|\.
 UNNUMBERED_TODO = re.compile(r"(?://|/\*|#)\s*TODO(?!\(#\d+\))")
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF]")
 ALLOWED_JPEG_MARKERS = {0xE0, 0xE2, 0xDB, 0xC0, 0xC2, 0xC4, 0xDA, 0xDD, 0xD9}
-ALLOWED_PNG_CHUNKS = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"iCCP"}
+ALLOWED_PNG_CHUNKS = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"iCCP", b"tRNS", b"gAMA", b"sRGB"}
+FORBIDDEN_WEBP_CHUNKS = {b"EXIF", b"XMP ", b"ICCP"}
 
 
 def tracked_files() -> list[Path]:
@@ -32,6 +33,8 @@ def image_issues(path: Path) -> list[str]:
                 break
             while index < len(data) and data[index] == 0xFF:
                 index += 1
+            if index >= len(data):
+                return ["truncated JPEG segment"]
             marker = data[index]
             index += 1
             if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
@@ -56,16 +59,34 @@ def image_issues(path: Path) -> list[str]:
             if chunk == b"IEND":
                 break
         return []
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        index = 12
+        while index + 8 <= len(data):
+            chunk = data[index : index + 4]
+            size = struct.unpack("<I", data[index + 4 : index + 8])[0]
+            if chunk == b"VP8X" and index + 18 <= len(data):
+                flags = data[index + 8]
+                if flags & 0x20:
+                    return ["WebP VP8X ICCP metadata flag"]
+                if flags & 0x08:
+                    return ["WebP VP8X EXIF metadata flag"]
+                if flags & 0x04:
+                    return ["WebP VP8X XMP metadata flag"]
+            if chunk in FORBIDDEN_WEBP_CHUNKS:
+                return [f"WebP metadata chunk {chunk.decode('latin1').strip()}"]
+            index += 8 + size + (size & 1)
+        return []
     return []
 
 
 def main() -> int:
     issues: list[str] = []
-    for path in tracked_files():
+    files = tracked_files()
+    for path in files:
         if not path.is_file():
             continue
         relative = path.as_posix()
-        if SCRATCH_NAME.search(path.name):
+        if SCRATCH_NAME.search(relative):
             issues.append(f"{relative}: scratch file name")
         size = path.stat().st_size
         if size > MAX_FILE_BYTES:
@@ -81,14 +102,14 @@ def main() -> int:
             continue
         if ABSOLUTE_PATH.search(text):
             issues.append(f"{relative}: absolute machine path")
-        if relative.startswith("app/src/") and EMOJI.search(text):
+        if (relative.startswith("app/src/") or relative.startswith("src/")) and EMOJI.search(text):
             issues.append(f"{relative}: decorative Unicode in source tree")
         if UNNUMBERED_TODO.search(text):
             issues.append(f"{relative}: unnumbered TODO")
 
     for issue in issues:
         print(issue)
-    print(f"Scanned {len(tracked_files())} tracked files; {len(issues)} issue(s).")
+    print(f"Scanned {len(files)} tracked files; {len(issues)} issue(s).")
     return 1 if issues else 0
 
 

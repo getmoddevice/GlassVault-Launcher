@@ -49,11 +49,22 @@ android {
         }
 
         if (keystorePath != null && keystorePath.exists()) {
+            val resolvedStorePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
+            val resolvedKeyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
+            val resolvedKeyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+            if (resolvedStorePassword.isNullOrBlank() ||
+                resolvedKeyAlias.isNullOrBlank() ||
+                resolvedKeyPassword.isNullOrBlank()
+            ) {
+                throw GradleException(
+                    "Release signing credentials missing: storePassword, keyAlias, and keyPassword must be set."
+                )
+            }
             create("release") {
                 storeFile = keystorePath
-                storePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD") ?: ""
-                keyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS") ?: "upload"
-                keyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD") ?: ""
+                storePassword = resolvedStorePassword
+                keyAlias = resolvedKeyAlias
+                keyPassword = resolvedKeyPassword
             }
         }
     }
@@ -133,7 +144,10 @@ dependencies {
 ktlint {
     android.set(true)
     ignoreFailures.set(false)
-    baseline.set(file("$rootDir/config/ktlint/baseline.xml"))
+    val baselineFile = file("$rootDir/config/ktlint/baseline.xml")
+    if (baselineFile.exists()) {
+        baseline.set(baselineFile)
+    }
 }
 
 detekt {
