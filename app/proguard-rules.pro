@@ -6,12 +6,12 @@
 -repackageclasses ''
 
 -keep enum com.getmoddevice.glassvaultlauncher.domain.model.** { *; }
--keep class com.getmoddevice.glassvaultlauncher.domain.model.** { *; }
 -keep class com.getmoddevice.glassvaultlauncher.domain.model.**$$serializer { *; }
 
--keep class com.getmoddevice.glassvaultlauncher.MainActivity { *; }
--keep class com.getmoddevice.glassvaultlauncher.service.LauncherDeviceAdminReceiver { *; }
--keep class com.getmoddevice.glassvaultlauncher.service.GlassNotificationListener { *; }
+-keep class com.getmoddevice.glassvaultlauncher.MainActivity { <init>(); }
+-keep class com.getmoddevice.glassvaultlauncher.widget.GlassVaultWidgetProvider { <init>(); }
+-keep class com.getmoddevice.glassvaultlauncher.service.LauncherDeviceAdminReceiver { <init>(); }
+-keep class com.getmoddevice.glassvaultlauncher.service.GlassNotificationListener { <init>(); }
 -keepclassmembers class * extends android.app.admin.DeviceAdminReceiver {
     public *;
 }
