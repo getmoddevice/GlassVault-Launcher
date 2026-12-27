@@ -25,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -325,4 +327,40 @@ private fun widgetCellLabel(info: AppWidgetProviderInfo): String = if (Build.VER
     val w = ((info.minWidth + 30) / 70).coerceAtLeast(1)
     val h = ((info.minHeight + 30) / 70).coerceAtLeast(1)
     "$w×$h"
+}
+
+@Composable
+internal fun HomeEditModeHint(isEditMode: Boolean, modifier: Modifier = Modifier) {
+    if (!isEditMode) return
+    Text(
+        text = stringResource(R.string.edit_mode_hint),
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = modifier.padding(bottom = 8.dp)
+    )
+}
+
+@Composable
+internal fun GestureManualDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.gestures_title), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.gesture_swipe_up), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gesture_swipe_down), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gesture_swipe_down_cc), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gesture_pinch_studio), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gesture_double_tap), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.gesture_double_tap_wake_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) { Text(stringResource(R.string.home_tips_got_it)) }
+        }
+    )
 }

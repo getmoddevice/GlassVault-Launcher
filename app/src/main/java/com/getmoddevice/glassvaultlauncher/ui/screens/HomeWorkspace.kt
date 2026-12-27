@@ -36,8 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -158,14 +156,7 @@ internal fun HomeModeView(
                 }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
-            if (isEditMode) {
-                Text(
-                    text = stringResource(R.string.edit_mode_hint),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
-                )
-            }
+            HomeEditModeHint(isEditMode, Modifier.align(Alignment.CenterHorizontally))
             HomeFolderStrip(preferences.folders, accentColor, onOpenFolder)
             HomePinnedAppsGrid(
                 apps = apps,
@@ -335,31 +326,6 @@ private fun EditDockButton(label: String, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
         )
     }
-}
-
-@Composable
-private fun GestureManualDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.gestures_title), fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.gesture_swipe_up), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.gesture_swipe_down), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.gesture_swipe_down_cc), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.gesture_pinch_studio), style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.gesture_double_tap), style = MaterialTheme.typography.bodySmall)
-                Text(
-                    stringResource(R.string.gesture_double_tap_wake_note),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = {
-            Button(onClick = onDismiss) { Text(stringResource(R.string.home_tips_got_it)) }
-        }
-    )
 }
 
 @Composable
