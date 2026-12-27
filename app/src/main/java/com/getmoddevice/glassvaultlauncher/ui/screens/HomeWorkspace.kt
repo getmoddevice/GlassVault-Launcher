@@ -140,21 +140,14 @@ internal fun HomeModeView(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
-                detectTransformGestures { _, _, zoom, _ ->
-                    if (abs(zoom - 1f) > 0.14f) {
-                        isEditMode = false
-                        onOpenStudio()
-                    }
-                }
-            }
-            .pointerInput(preferences.doubleTapLockEnabled) {
-                detectTapGestures(
-                    onTap = { if (isEditMode) isEditMode = false },
-                    onLongPress = { isEditMode = true },
-                    onDoubleTap = { if (!isEditMode && preferences.doubleTapLockEnabled) onTriggerLock() }
-                )
-            }
+            .homeModeGestures(
+                isEditMode = isEditMode,
+                doubleTapLockEnabled = preferences.doubleTapLockEnabled,
+                onExitEditMode = { isEditMode = false },
+                onEnterEditMode = { isEditMode = true },
+                onOpenStudio = onOpenStudio,
+                onTriggerLock = onTriggerLock
+            )
     ) {
         Column(
             modifier = Modifier
@@ -175,7 +168,13 @@ internal fun HomeModeView(
             }
             HomeFolderStrip(preferences.folders, accentColor, onOpenFolder)
             HomePinnedAppsGrid(
-                apps, preferences, unreadBadges, sensorPitch, sensorRoll, onAppClick, onAppLongPress
+                apps = apps,
+                preferences = preferences,
+                unreadBadges = unreadBadges,
+                sensorPitch = sensorPitch,
+                sensorRoll = sensorRoll,
+                onAppClick = onAppClick,
+                onAppLongPress = onAppLongPress
             )
             HomeWidgetWorkspace(
                 modifier = Modifier.weight(1f),
@@ -271,6 +270,28 @@ private fun HomeBottomBar(
             onMoveDockSlot = onMoveDockSlot
         )
     }
+}
+
+private fun Modifier.homeModeGestures(
+    isEditMode: Boolean,
+    doubleTapLockEnabled: Boolean,
+    onExitEditMode: () -> Unit,
+    onEnterEditMode: () -> Unit,
+    onOpenStudio: () -> Unit,
+    onTriggerLock: () -> Unit
+): Modifier = pointerInput(Unit) {
+    detectTransformGestures { _, _, zoom, _ ->
+        if (abs(zoom - 1f) > 0.14f) {
+            onExitEditMode()
+            onOpenStudio()
+        }
+    }
+}.pointerInput(isEditMode, doubleTapLockEnabled) {
+    detectTapGestures(
+        onTap = { if (isEditMode) onExitEditMode() },
+        onLongPress = { onEnterEditMode() },
+        onDoubleTap = { if (!isEditMode && doubleTapLockEnabled) onTriggerLock() }
+    )
 }
 
 @Composable

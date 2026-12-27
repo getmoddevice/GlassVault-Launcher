@@ -357,7 +357,7 @@ class MediaVaultRepository(
         destination: File,
         key: javax.crypto.SecretKey
     ): Triple<Long, Boolean, String> {
-        val orientation = readExifOrientation(uri)
+        val orientation = readExifOrientation(context, uri)
         val bitmap = applyExifOrientation(decoded, orientation)
         val (format, outMime) = resolveImageFormat(mime)
         return try {
@@ -375,15 +375,6 @@ class MediaVaultRepository(
             bitmap.recycle()
         }
     }
-
-    private fun readExifOrientation(uri: Uri): Int = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            ExifInterface(stream).getAttributeInt(
-                ExifInterface.TAG_ORIENTATION,
-                ExifInterface.ORIENTATION_NORMAL
-            )
-        }
-    }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
 
     private fun <T> withProducerInputStream(producer: (OutputStream) -> Unit, consumer: (InputStream) -> T): T {
         val input = PipedInputStream(64 * 1024)
@@ -521,6 +512,15 @@ class MediaVaultRepository(
         const val MIN_EXPORT_PASSPHRASE_LENGTH = 10
     }
 }
+
+private fun readExifOrientation(context: Context, uri: Uri): Int = runCatching {
+    context.contentResolver.openInputStream(uri)?.use { stream ->
+        ExifInterface(stream).getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_NORMAL
+        )
+    }
+}.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
 
 private fun resolveImageFormat(mime: String): Pair<Bitmap.CompressFormat, String> = when {
     mime.contains("png", ignoreCase = true) -> Bitmap.CompressFormat.PNG to "image/png"
