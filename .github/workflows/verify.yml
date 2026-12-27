@@ -82,6 +82,34 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Build release APKs and record sizes
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee -a reports-build/build-test.log
+          mkdir -p ci-release-apks
+          cp app/build/outputs/apk/release/*.apk ci-release-apks/
+          {
+            echo "### Release APK Sizes"
+            echo "| APK | Bytes | MB |"
+            echo "| --- | ---: | ---: |"
+            for apk in ci-release-apks/*.apk; do
+              bytes=$(wc -c < "$apk")
+              mb=$(awk -v b="$bytes" 'BEGIN { printf "%.2f", b / 1048576 }')
+              echo "| $(basename "$apk") | $bytes | $mb MB |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload release APKs
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-release-apks
+          path: ci-release-apks/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload build and test reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
