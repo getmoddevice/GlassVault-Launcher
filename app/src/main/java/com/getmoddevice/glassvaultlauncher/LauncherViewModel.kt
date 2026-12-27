@@ -481,16 +481,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         controlMgr.setMediaVolumeFraction(clamped)
     }
 
+    private fun isValidNumericPin(pin: String): Boolean = pin.length in 4..8 && pin.all { it.isDigit() }
+
+    private fun canConfigureVault(meta: VaultPersistedMeta): Boolean {
+        val isInitialSetup = meta.pinHash.isNullOrBlank() && meta.patternHash.isNullOrBlank()
+        return isInitialSetup || isVaultUnlockedState.value
+    }
+
     fun configureVaultLock(pin: String, pattern: String, decoyPin: String = "") = viewModelScope.launch {
         val meta = vaultMeta.value
-        val isInitialSetup = meta.pinHash.isNullOrBlank() && meta.patternHash.isNullOrBlank()
-        if (!isInitialSetup && !isVaultUnlockedState.value) return@launch
+        if (!canConfigureVault(meta)) return@launch
 
-        if (pin.isNotEmpty() && (pin.length !in 4..8 || !pin.all { it.isDigit() })) {
-            _statusBanner.value = str(R.string.msg_vault_import_failed)
-            return@launch
-        }
-        if (decoyPin.isNotEmpty() && (decoyPin.length !in 4..8 || !decoyPin.all { it.isDigit() } || decoyPin == pin)) {
+        val invalidPin = pin.isNotEmpty() && !isValidNumericPin(pin)
+        val invalidDecoy = decoyPin.isNotEmpty() && (!isValidNumericPin(decoyPin) || decoyPin == pin)
+        if (invalidPin || invalidDecoy) {
             _statusBanner.value = str(R.string.msg_vault_import_failed)
             return@launch
         }
@@ -502,12 +506,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
         val recoveryKey = crypto.generateRecoveryKey()
         val normalized = crypto.normalizeRecoveryKey(recoveryKey)
-        val recoveryHash = crypto.hashSecret(normalized)
         prefsRepo.saveVaultCredentials(
             pinHash = pinHash,
             patternHash = patternHash,
             decoyPinHash = decoyHash,
-            recoveryHash = recoveryHash,
+            recoveryHash = crypto.hashSecret(normalized),
             recoveryLast4 = normalized.takeLast(4)
         )
         _generatedRecoveryKey.value = recoveryKey

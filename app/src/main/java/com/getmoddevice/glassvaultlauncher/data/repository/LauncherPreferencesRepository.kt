@@ -389,12 +389,14 @@ class LauncherPreferencesRepository(
         }
     }
 
-    private fun decryptStringPref(raw: String?): String {
-        if (raw.isNullOrEmpty()) return ""
-        if (!raw.startsWith(ENC_PREF_PREFIX)) return raw
-        val blob = runCatching {
-            Base64.decode(raw.removePrefix(ENC_PREF_PREFIX), Base64.NO_WRAP)
-        }.getOrNull() ?: return ""
+    private fun decryptStringPref(raw: String?): String = when {
+        raw.isNullOrEmpty() -> ""
+        !raw.startsWith(ENC_PREF_PREFIX) -> raw
+        else -> decryptEncodedPref(raw.removePrefix(ENC_PREF_PREFIX))
+    }
+
+    private fun decryptEncodedPref(encoded: String): String {
+        val blob = runCatching { Base64.decode(encoded, Base64.NO_WRAP) }.getOrNull() ?: return ""
         return try {
             val plaintext = crypto.decryptWithKey(blob, crypto.getOrCreateKeystoreSecretKey())
             try {

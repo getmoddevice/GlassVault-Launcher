@@ -333,44 +333,33 @@ class MediaVaultRepository(
         destination: File,
         key: javax.crypto.SecretKey
     ): Triple<Long, Boolean, String> {
-        val resolver = context.contentResolver
-        if (mime.equals("image/gif", ignoreCase = true) || mime.equals("image/svg+xml", ignoreCase = true)) {
-            val size = resolver.openInputStream(uri)?.use { input ->
+        val isPassthrough = mime.equals("image/gif", ignoreCase = true) ||
+            mime.equals("image/svg+xml", ignoreCase = true)
+        val decoded = if (isPassthrough) {
+            null
+        } else {
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        }
+        return if (decoded == null) {
+            val size = context.contentResolver.openInputStream(uri)?.use { input ->
                 destination.outputStream().use { output -> crypto.encryptStream(input, output, key) }
             } ?: error("Unable to open selected image stream")
-            return Triple(size, false, mime)
+            Triple(size, false, mime)
+        } else {
+            reencodeAndEncryptBitmap(uri, mime, decoded, destination, key)
         }
-        val orientation = runCatching {
-            resolver.openInputStream(uri)?.use { stream ->
-                ExifInterface(stream).getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_NORMAL
-                )
-            }
-        }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+    }
 
-        val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-        if (decoded == null) {
-            val size = resolver.openInputStream(uri)?.use { input ->
-                destination.outputStream().use { output -> crypto.encryptStream(input, output, key) }
-            } ?: error("Unable to open selected image stream")
-            return Triple(size, false, mime)
-        }
+    private fun reencodeAndEncryptBitmap(
+        uri: Uri,
+        mime: String,
+        decoded: Bitmap,
+        destination: File,
+        key: javax.crypto.SecretKey
+    ): Triple<Long, Boolean, String> {
+        val orientation = readExifOrientation(uri)
         val bitmap = applyExifOrientation(decoded, orientation)
-        val (format, outMime) = when {
-            mime.contains("png", ignoreCase = true) -> Bitmap.CompressFormat.PNG to "image/png"
-            mime.contains("webp", ignoreCase = true) -> {
-                val webpFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    Bitmap.CompressFormat.WEBP_LOSSY
-                } else {
-                    @Suppress("DEPRECATION")
-                    Bitmap.CompressFormat.WEBP
-                }
-                webpFormat to "image/webp"
-            }
-            else -> Bitmap.CompressFormat.JPEG to "image/jpeg"
-        }
-
+        val (format, outMime) = resolveImageFormat(mime)
         return try {
             val size = FileOutputStream(destination).use { encrypted ->
                 withProducerInputStream(
@@ -385,6 +374,28 @@ class MediaVaultRepository(
             if (bitmap !== decoded) decoded.recycle()
             bitmap.recycle()
         }
+    }
+
+    private fun readExifOrientation(uri: Uri): Int = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            ExifInterface(stream).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        }
+    }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+
+    private fun resolveImageFormat(mime: String): Pair<Bitmap.CompressFormat, String> = when {
+        mime.contains("png", ignoreCase = true) -> Bitmap.CompressFormat.PNG to "image/png"
+        mime.contains("webp", ignoreCase = true) -> webpCompressFormat() to "image/webp"
+        else -> Bitmap.CompressFormat.JPEG to "image/jpeg"
+    }
+
+    private fun webpCompressFormat(): Bitmap.CompressFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Bitmap.CompressFormat.WEBP_LOSSY
+    } else {
+        @Suppress("DEPRECATION")
+        Bitmap.CompressFormat.WEBP
     }
 
     private fun applyExifOrientation(source: Bitmap, orientation: Int): Bitmap {
