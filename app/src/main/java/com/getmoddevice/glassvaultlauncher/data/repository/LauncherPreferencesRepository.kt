@@ -24,6 +24,7 @@ import com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme
 import com.getmoddevice.glassvaultlauncher.domain.model.DisguisePreset
 import com.getmoddevice.glassvaultlauncher.domain.model.DockSlot
 import com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode
+import com.getmoddevice.glassvaultlauncher.domain.model.GlassTintPreset
 import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherBackupPayload
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
@@ -57,6 +58,7 @@ class LauncherPreferencesRepository(
     val preferencesFlow: Flow<LauncherPreferences> = store.data.map { prefs ->
         LauncherPreferences(
             iconPackStyle = enumById(prefs[KEY_ICON_PACK], IconPackStyle.VIVID_GLASS) { it.id },
+            glassTintPreset = enumById(prefs[KEY_GLASS_TINT], GlassTintPreset.AUTO_MATCH) { it.id },
             parallaxTiltEnabled = prefs[KEY_PARALLAX_TILT] ?: true,
             controlCenterTheme = enumById(prefs[KEY_CC_THEME], ControlCenterTheme.AURORA_CYAN) { it.id },
             customAccentHex = prefs[KEY_CUSTOM_ACCENT] ?: 0xFF38BDF8L,
@@ -74,6 +76,7 @@ class LauncherPreferencesRepository(
             language = enumById(prefs[KEY_LANGUAGE], AppLanguage.SYSTEM) { it.code },
             drawerLayoutMode = enumById(prefs[KEY_DRAWER_LAYOUT], DrawerLayoutMode.VERTICAL) { it.id },
             doubleTapLockEnabled = prefs[KEY_DOUBLE_TAP_LOCK] ?: true,
+            hasSeenHomeTipsPopup = prefs[KEY_HOME_TIPS_SEEN] ?: false,
             onboardingCompleted = prefs[KEY_ONBOARDING_DONE] ?: false,
             dockSlots = decodeDockSlots(prefs[KEY_DOCK_SLOTS_JSON]),
             homeApps = decodeStringList(prefs[KEY_HOME_APPS_JSON]),
@@ -105,6 +108,8 @@ class LauncherPreferencesRepository(
     }
 
     suspend fun setIconPackStyle(style: IconPackStyle) = store.edit { it[KEY_ICON_PACK] = style.id }
+    suspend fun setGlassTintPreset(tint: GlassTintPreset) = store.edit { it[KEY_GLASS_TINT] = tint.id }
+    suspend fun setHasSeenHomeTipsPopup(seen: Boolean) = store.edit { it[KEY_HOME_TIPS_SEEN] = seen }
     suspend fun setParallaxTilt(enabled: Boolean) = store.edit { it[KEY_PARALLAX_TILT] = enabled }
     suspend fun setControlCenterTheme(theme: ControlCenterTheme) = store.edit { it[KEY_CC_THEME] = theme.id }
     suspend fun setCustomAccent(hex: Long) = store.edit { it[KEY_CUSTOM_ACCENT] = hex }
@@ -416,6 +421,8 @@ class LauncherPreferencesRepository(
     companion object {
         private const val ENC_PREF_PREFIX = "enc:"
         private val KEY_ICON_PACK = stringPreferencesKey("icon_pack_style")
+        private val KEY_GLASS_TINT = stringPreferencesKey("glass_tint_preset")
+        private val KEY_HOME_TIPS_SEEN = booleanPreferencesKey("home_tips_seen")
         private val KEY_PARALLAX_TILT = booleanPreferencesKey("parallax_tilt")
         private val KEY_CC_THEME = stringPreferencesKey("cc_theme")
         private val KEY_CUSTOM_ACCENT = longPreferencesKey("custom_accent")

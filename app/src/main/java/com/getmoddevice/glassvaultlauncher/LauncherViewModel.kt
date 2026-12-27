@@ -23,6 +23,7 @@ import com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterLayout
 import com.getmoddevice.glassvaultlauncher.domain.model.ControlCenterTheme
 import com.getmoddevice.glassvaultlauncher.domain.model.ControlTilesState
 import com.getmoddevice.glassvaultlauncher.domain.model.DrawerLayoutMode
+import com.getmoddevice.glassvaultlauncher.domain.model.GlassTintPreset
 import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.IntruderLogEntry
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
@@ -258,7 +259,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _statusBanner.value = str(R.string.msg_widget_error)
     }
 
-    fun setIconPack(style: IconPackStyle) = viewModelScope.launch { prefsRepo.setIconPackStyle(style) }
+    fun setIconPack(style: IconPackStyle) = viewModelScope.launch {
+        com.getmoddevice.glassvaultlauncher.data.icons.GlassIconEngine.clearPaletteCache()
+        prefsRepo.setIconPackStyle(style)
+    }
+
+    fun setGlassTint(tint: GlassTintPreset) = viewModelScope.launch {
+        com.getmoddevice.glassvaultlauncher.data.icons.GlassIconEngine.clearPaletteCache()
+        prefsRepo.setGlassTintPreset(tint)
+    }
+
+    fun markHomeTipsSeen() = viewModelScope.launch { prefsRepo.setHasSeenHomeTipsPopup(true) }
     fun setParallaxTilt(enabled: Boolean) = viewModelScope.launch { prefsRepo.setParallaxTilt(enabled) }
     fun setControlCenterTheme(theme: ControlCenterTheme) =
         viewModelScope.launch { prefsRepo.setControlCenterTheme(theme) }

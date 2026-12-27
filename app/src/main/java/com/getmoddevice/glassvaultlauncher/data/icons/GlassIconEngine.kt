@@ -6,6 +6,8 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.util.LruCache
+import com.getmoddevice.glassvaultlauncher.domain.model.GlassTintPreset
 import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
 import kotlin.math.abs
 
@@ -87,9 +89,70 @@ object GlassIconEngine {
         return abs(hash % 360).toFloat()
     }
 
-    fun computePalette(hue: Float, style: IconPackStyle, isDarkSurface: Boolean = true): GlassIconPalette {
-        val normalizedHue = ((hue % 360f) + 360f) % 360f
+    private val paletteCache = LruCache<String, GlassIconPalette>(256)
+
+    fun clearPaletteCache() {
+        paletteCache.evictAll()
+    }
+
+    fun resolveHue(dominantHue: Float, tintPreset: GlassTintPreset): Float = tintPreset.fixedHue ?: dominantHue
+
+    fun computePalette(
+        hue: Float,
+        style: IconPackStyle,
+        isDarkSurface: Boolean = true,
+        tintPreset: GlassTintPreset = GlassTintPreset.AUTO_MATCH
+    ): GlassIconPalette {
+        val effectiveHue = ((resolveHue(hue, tintPreset) % 360f) + 360f) % 360f
+        val cacheKey = "${style.id}:${tintPreset.id}:$isDarkSurface:${effectiveHue.toInt()}"
+        paletteCache.get(cacheKey)?.let { return it }
+        val palette = computePaletteUncached(effectiveHue, style, isDarkSurface)
+        paletteCache.put(cacheKey, palette)
+        return palette
+    }
+
+    private fun computePaletteUncached(normalizedHue: Float, style: IconPackStyle, isDarkSurface: Boolean): GlassIconPalette {
         return when (style) {
+            IconPackStyle.LIQUID_GLASS -> {
+                val top = hslToArgb(normalizedHue, 0.82f, 0.68f, 200)
+                val bottom = hslToArgb((normalizedHue + 26f) % 360f, 0.88f, 0.44f, 222)
+                val rim = argb(235, 255, 255, 255)
+                val bevel = argb(165, 255, 255, 255)
+                val shadow = hslToArgb(normalizedHue, 0.72f, 0.22f, 125)
+                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, WHITE_ARGB)
+            }
+            IconPackStyle.CRYSTAL_CLEAR -> {
+                val top = hslToArgb(normalizedHue, 0.38f, 0.86f, 150)
+                val bottom = hslToArgb((normalizedHue + 16f) % 360f, 0.42f, 0.72f, 165)
+                val rim = argb(245, 255, 255, 255)
+                val bevel = argb(190, 255, 255, 255)
+                val shadow = argb(85, 15, 23, 42)
+                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, WHITE_ARGB)
+            }
+            IconPackStyle.SMOKED_GLASS -> {
+                val top = hslToArgb(normalizedHue, 0.32f, 0.26f, 210)
+                val bottom = hslToArgb((normalizedHue + 12f) % 360f, 0.36f, 0.14f, 230)
+                val rim = argb(145, 226, 232, 240)
+                val bevel = argb(95, 255, 255, 255)
+                val shadow = argb(165, 0, 0, 0)
+                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, 0xFFF8FAFC.toInt())
+            }
+            IconPackStyle.AURORA_GLASS -> {
+                val top = hslToArgb(normalizedHue, 0.92f, 0.58f, 225)
+                val bottom = hslToArgb((normalizedHue + 95f) % 360f, 0.88f, 0.42f, 235)
+                val rim = hslToArgb((normalizedHue + 45f) % 360f, 0.95f, 0.84f, 230)
+                val bevel = argb(150, 255, 255, 255)
+                val shadow = hslToArgb((normalizedHue + 60f) % 360f, 0.78f, 0.20f, 145)
+                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, WHITE_ARGB)
+            }
+            IconPackStyle.VELVET_MATTE -> {
+                val top = hslToArgb(normalizedHue, 0.46f, 0.42f, 242)
+                val bottom = hslToArgb((normalizedHue + 10f) % 360f, 0.50f, 0.28f, 248)
+                val rim = hslToArgb(normalizedHue, 0.38f, 0.64f, 175)
+                val bevel = argb(70, 255, 255, 255)
+                val shadow = hslToArgb(normalizedHue, 0.42f, 0.14f, 150)
+                GlassIconPalette(normalizedHue, top, bottom, rim, bevel, shadow, 0xFFF8FAFC.toInt())
+            }
             IconPackStyle.VIVID_GLASS -> {
                 val top = hslToArgb(normalizedHue, 0.88f, 0.62f, 232)
                 val bottom = hslToArgb((normalizedHue + 22f) % 360f, 0.92f, 0.36f, 240)

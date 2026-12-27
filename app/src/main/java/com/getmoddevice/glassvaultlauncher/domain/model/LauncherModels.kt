@@ -3,11 +3,24 @@ package com.getmoddevice.glassvaultlauncher.domain.model
 import kotlinx.serialization.Serializable
 
 enum class IconPackStyle(val id: String) {
-    VIVID_GLASS("vivid_glass"),
+    LIQUID_GLASS("liquid_glass"),
+    CRYSTAL_CLEAR("crystal_clear"),
+    SMOKED_GLASS("smoked_glass"),
     OBSIDIAN_MONO("obsidian_mono"),
-    NEON_RIM("neon_rim"),
     PASTEL_FROST("pastel_frost"),
+    VIVID_GLASS("vivid_glass"),
+    NEON_RIM("neon_rim"),
+    AURORA_GLASS("aurora_glass"),
+    VELVET_MATTE("velvet_matte"),
     ADAPTIVE_ORIGINAL("adaptive_original")
+}
+
+enum class GlassTintPreset(val id: String, val fixedHue: Float?) {
+    AUTO_MATCH("auto", null),
+    ICE_BLUE("ice_blue", 202f),
+    EMERALD("emerald", 158f),
+    ROSE("rose", 345f),
+    AMBER("amber", 38f)
 }
 
 enum class DisguisePreset(val id: String) {
@@ -190,6 +203,7 @@ data class LauncherBackupPayload(
 
 data class LauncherPreferences(
     val iconPackStyle: IconPackStyle = IconPackStyle.VIVID_GLASS,
+    val glassTintPreset: GlassTintPreset = GlassTintPreset.AUTO_MATCH,
     val parallaxTiltEnabled: Boolean = true,
     val controlCenterTheme: ControlCenterTheme = ControlCenterTheme.AURORA_CYAN,
     val customAccentHex: Long = 0xFF38BDF8,
@@ -207,6 +221,7 @@ data class LauncherPreferences(
     val language: AppLanguage = AppLanguage.SYSTEM,
     val drawerLayoutMode: DrawerLayoutMode = DrawerLayoutMode.VERTICAL,
     val doubleTapLockEnabled: Boolean = true,
+    val hasSeenHomeTipsPopup: Boolean = false,
     val onboardingCompleted: Boolean = false,
     val dockSlots: List<DockSlot> = listOf(
         DockSlot("dialer"),

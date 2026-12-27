@@ -3,6 +3,7 @@ package com.getmoddevice.glassvaultlauncher.ui.screens
 import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
@@ -14,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,10 +35,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -110,8 +118,11 @@ internal fun HomeModeView(
     onAppClick: (LoadedAppRecord) -> Unit,
     onAppLongPress: (LoadedAppRecord) -> Unit,
     onOpenDrawer: () -> Unit,
+    onOpenControlCenter: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenStudio: () -> Unit,
     onOpenVault: () -> Unit,
+    onMarkHomeTipsSeen: () -> Unit,
     onTriggerLock: () -> Unit,
     onEditDockRole: (String) -> Unit,
     onMoveDockSlot: (Int, Int) -> Unit,
@@ -121,15 +132,47 @@ internal fun HomeModeView(
     onWidgetError: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var isEditMode by remember { mutableStateOf(false) }
+    var showWidgetPicker by remember { mutableStateOf(false) }
+    var showGestureManual by remember { mutableStateOf(false) }
+    val scale = if (isEditMode) 0.82f else 1f
+
     Box(
-        modifier = modifier.fillMaxSize().pointerInput(preferences.doubleTapLockEnabled) {
-            detectTapGestures(
-                onLongPress = { onOpenSettings() },
-                onDoubleTap = { if (preferences.doubleTapLockEnabled) onTriggerLock() }
-            )
-        }
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTransformGestures { _, _, zoom, _ ->
+                    if (abs(zoom - 1f) > 0.14f) {
+                        isEditMode = false
+                        onOpenStudio()
+                    }
+                }
+            }
+            .pointerInput(preferences.doubleTapLockEnabled) {
+                detectTapGestures(
+                    onTap = { if (isEditMode) isEditMode = false },
+                    onLongPress = { isEditMode = true },
+                    onDoubleTap = { if (!isEditMode && preferences.doubleTapLockEnabled) onTriggerLock() }
+                )
+            }
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            if (isEditMode) {
+                Text(
+                    text = stringResource(R.string.edit_mode_hint),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
+                )
+            }
             HomeFolderStrip(preferences.folders, accentColor, onOpenFolder)
             HomePinnedAppsGrid(
                 apps = apps,
@@ -144,27 +187,128 @@ internal fun HomeModeView(
                 modifier = Modifier.weight(1f),
                 widgetStates = preferences.homeWidgets,
                 accentColor = accentColor,
+                showTipsPopup = !preferences.hasSeenHomeTipsPopup && !isEditMode,
+                showWidgetPicker = showWidgetPicker,
+                onOpenWidgetPicker = { showWidgetPicker = true },
+                onDismissWidgetPicker = { showWidgetPicker = false },
+                onOpenGestureManual = { showGestureManual = true },
+                onDismissTipsPopup = onMarkHomeTipsSeen,
                 onOpenDrawer = onOpenDrawer,
+                onOpenControlCenter = onOpenControlCenter,
                 onOpenVault = onOpenVault,
                 onCreateFolder = onCreateFolderClick,
                 onWidgetStatesChanged = onUpdateHomeWidgets,
                 onWidgetError = onWidgetError
             )
-            DockRow(
-                apps = apps,
-                dockSlots = preferences.dockSlots,
-                unreadBadges = unreadBadges,
-                accentColor = accentColor,
-                sensorPitch = sensorPitch,
-                sensorRoll = sensorRoll,
-                onAppClick = onAppClick,
-                onOpenDrawer = onOpenDrawer,
-                onOpenVault = onOpenVault,
-                onEditDockRole = onEditDockRole,
-                onMoveDockSlot = onMoveDockSlot
-            )
+            if (isEditMode) {
+                HomeEditModeDock(
+                    accentColor = accentColor,
+                    onWallpapers = {
+                        isEditMode = false
+                        onOpenStudio()
+                    },
+                    onSystemStyle = {
+                        isEditMode = false
+                        onOpenSettings()
+                    },
+                    onWidgets = {
+                        isEditMode = false
+                        showWidgetPicker = true
+                    },
+                    onSettings = {
+                        isEditMode = false
+                        onOpenSettings()
+                    }
+                )
+            } else {
+                DockRow(
+                    apps = apps,
+                    dockSlots = preferences.dockSlots,
+                    unreadBadges = unreadBadges,
+                    accentColor = accentColor,
+                    sensorPitch = sensorPitch,
+                    sensorRoll = sensorRoll,
+                    onAppClick = onAppClick,
+                    onOpenDrawer = onOpenDrawer,
+                    onOpenVault = onOpenVault,
+                    onEditDockRole = onEditDockRole,
+                    onMoveDockSlot = onMoveDockSlot
+                )
+            }
+        }
+
+        if (showGestureManual) {
+            GestureManualDialog(onDismiss = { showGestureManual = false })
         }
     }
+}
+
+@Composable
+private fun HomeEditModeDock(
+    accentColor: Color,
+    onWallpapers: () -> Unit,
+    onSystemStyle: () -> Unit,
+    onWidgets: () -> Unit,
+    onSettings: () -> Unit
+) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 24.dp,
+        accentBorder = accentColor.copy(alpha = 0.45f)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            EditDockButton(stringResource(R.string.edit_wallpapers), onWallpapers)
+            EditDockButton(stringResource(R.string.edit_system_style), onSystemStyle)
+            EditDockButton(stringResource(R.string.edit_widgets), onWidgets)
+            EditDockButton(stringResource(R.string.edit_settings), onSettings)
+        }
+    }
+}
+
+@Composable
+private fun EditDockButton(label: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+    ) {
+        Text(
+            label,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun GestureManualDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.gestures_title), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.gesture_swipe_up), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gesture_swipe_down), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gesture_swipe_down_cc), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gesture_pinch_studio), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gesture_double_tap), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.gesture_double_tap_wake_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) { Text(stringResource(R.string.home_tips_got_it)) }
+        }
+    )
 }
 
 @Composable
@@ -252,7 +396,14 @@ private fun HomeWidgetWorkspace(
     modifier: Modifier,
     widgetStates: List<String>,
     accentColor: Color,
+    showTipsPopup: Boolean,
+    showWidgetPicker: Boolean,
+    onOpenWidgetPicker: () -> Unit,
+    onDismissWidgetPicker: () -> Unit,
+    onOpenGestureManual: () -> Unit,
+    onDismissTipsPopup: () -> Unit,
     onOpenDrawer: () -> Unit,
+    onOpenControlCenter: () -> Unit,
     onOpenVault: () -> Unit,
     onCreateFolder: () -> Unit,
     onWidgetStatesChanged: (List<String>) -> Unit,
@@ -272,7 +423,7 @@ private fun HomeWidgetWorkspace(
         onDispose { runCatching { host.stopListening() } }
     }
 
-    val requestAddWidget = rememberWidgetAddAction(context, manager, host, onWidgetError) { appWidgetId, label ->
+    val bindProvider = rememberWidgetBindAction(context, manager, host, onWidgetError) { appWidgetId, label ->
         val next = widgets + WidgetState(appWidgetId, 24, 60 + widgets.size * 110, 300, 140, label)
         widgets = next
         onWidgetStatesChanged(encodeWidgets(next))
@@ -282,14 +433,20 @@ private fun HomeWidgetWorkspace(
         modifier = modifier.fillMaxWidth().pointerInput(Unit) {
             var totalY = 0f
             var totalX = 0f
+            var startX = 0f
             detectDragGestures(
-                onDragStart = {
+                onDragStart = { offset ->
                     totalY = 0f
                     totalX = 0f
+                    startX = offset.x
                 },
                 onDragEnd = {
                     if (abs(totalY) > abs(totalX)) {
-                        if (totalY < -140f) onOpenDrawer() else if (totalY > 180f) onOpenVault()
+                        when {
+                            totalY < -140f -> onOpenDrawer()
+                            totalY > 180f && startX > size.width * 0.65f -> onOpenControlCenter()
+                            totalY > 180f -> onOpenVault()
+                        }
                     }
                 }
             ) { change, drag ->
@@ -299,18 +456,32 @@ private fun HomeWidgetWorkspace(
             }
         }
     ) {
-        if (widgets.isEmpty()) {
+        if (showTipsPopup) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f),
-                modifier = Modifier.align(Alignment.TopStart).padding(top = 18.dp, end = 44.dp)
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+                modifier = Modifier.align(Alignment.TopStart).padding(top = 12.dp, end = 24.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.settings_access_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_tips_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    IconButton(onClick = onOpenGestureManual) {
+                        Icon(
+                            Icons.Rounded.Info,
+                            contentDescription = stringResource(R.string.gestures_title),
+                            tint = accentColor
+                        )
+                    }
+                    TextButton(onClick = onDismissTipsPopup) {
+                        Text(stringResource(R.string.home_tips_got_it))
+                    }
+                }
             }
         }
         widgets.forEachIndexed { index, widget ->
@@ -336,7 +507,18 @@ private fun HomeWidgetWorkspace(
                 }
             )
         }
-        WorkspaceActions(accentColor, onCreateFolder, requestAddWidget, Modifier.align(Alignment.BottomEnd))
+        WorkspaceActions(accentColor, onCreateFolder, onOpenWidgetPicker, Modifier.align(Alignment.BottomEnd))
+        if (showWidgetPicker) {
+            HomeWidgetPickerSheet(
+                accentColor = accentColor,
+                onDismiss = onDismissWidgetPicker,
+                onPickProvider = { info ->
+                    onDismissWidgetPicker()
+                    bindProvider(info)
+                },
+                onOpenAppsTab = onOpenDrawer
+            )
+        }
     }
 }
 
@@ -352,13 +534,13 @@ private fun updateWidgetAt(
 }
 
 @Composable
-private fun rememberWidgetAddAction(
+private fun rememberWidgetBindAction(
     context: android.content.Context,
     manager: AppWidgetManager,
     host: AppWidgetHost,
     onWidgetError: () -> Unit,
     onWidgetAdded: (Int, String) -> Unit
-): () -> Unit {
+): (AppWidgetProviderInfo) -> Unit {
     var pendingWidgetId by remember { mutableIntStateOf(-1) }
     fun finalizeWidget(appWidgetId: Int) {
         val info = manager.getAppWidgetInfo(appWidgetId)
@@ -384,46 +566,23 @@ private fun rememberWidgetAddAction(
                 }
             }
         }
-    val pickWidgetLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val data = result.data
-            val appWidgetId = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId) ?: pendingWidgetId
-            if (appWidgetId == -1) return@rememberLauncherForActivityResult
-            if (result.resultCode != Activity.RESULT_OK) {
-                runCatching { host.deleteAppWidgetId(appWidgetId) }
-                pendingWidgetId = -1
-                return@rememberLauncherForActivityResult
-            }
-            val info = manager.getAppWidgetInfo(appWidgetId)
-            if (info == null) {
-                val provider = data?.getParcelableExtra<android.content.ComponentName>(
-                    AppWidgetManager.EXTRA_APPWIDGET_PROVIDER
-                )
-                if (provider == null) {
-                    runCatching { host.deleteAppWidgetId(appWidgetId) }
-                    pendingWidgetId = -1
-                    onWidgetError()
-                } else {
-                    val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
-                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider)
-                    }
-                    bindWidgetLauncher.launch(bind)
-                }
-            } else {
-                pendingWidgetId = -1
-                finalizeWidget(appWidgetId)
-            }
-        }
 
-    return {
+    return { info ->
         runCatching {
             val id = host.allocateAppWidgetId()
             pendingWidgetId = id
-            val pick = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            val allowed = manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
+            if (allowed) {
+                pendingWidgetId = -1
+                finalizeWidget(id)
+            } else {
+                val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
+                }
+                bindWidgetLauncher.launch(bind)
             }
-            pickWidgetLauncher.launch(pick)
         }.onFailure {
             pendingWidgetId = -1
             onWidgetError()

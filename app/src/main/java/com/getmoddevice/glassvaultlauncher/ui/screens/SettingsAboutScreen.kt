@@ -104,9 +104,9 @@ fun SettingsAboutScreen(
         )
         LanguageSettingsCard(preferences, accentColor, onSelectLanguage)
         ThemeSettingsCard(preferences, accentColor, onSelectThemeMode)
+        HomeSettingsCard(accentColor, context, onOpenControl)
         DrawerAndGestureSettingsCard(preferences, accentColor, context, onSelectDrawerLayout, onToggleGestureDoubleTap)
         BackupSettingsCard(accentColor) { showBackupDialog = it }
-        SettingsNavigationActions(accentColor, onOpenStudio, onOpenControl)
         DefaultLauncherAction(context, accentColor)
         AboutAttributionCard(accentColor)
     }
@@ -225,6 +225,8 @@ private fun DrawerAndGestureSettingsCard(
             )
             Text(stringResource(R.string.gesture_swipe_up), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.gesture_swipe_down), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.gesture_swipe_down_cc), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.gesture_pinch_studio), style = MaterialTheme.typography.bodySmall)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -233,6 +235,15 @@ private fun DrawerAndGestureSettingsCard(
                 Text(stringResource(R.string.gesture_double_tap), modifier = Modifier.weight(1f))
                 Switch(checked = preferences.doubleTapLockEnabled, onCheckedChange = onToggleGestureDoubleTap)
             }
+            Text(
+                stringResource(R.string.gesture_double_tap_wake_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedButton(
+                onClick = { openSettingsPage(context, Settings.ACTION_DISPLAY_SETTINGS) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.gesture_double_tap_wake)) }
             OutlinedButton(
                 onClick = { openSettingsPage(context, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) },
                 modifier = Modifier.fillMaxWidth()
@@ -261,18 +272,37 @@ private fun BackupSettingsCard(accentColor: Color, onShowBackupDialog: (Boolean)
 }
 
 @Composable
-private fun SettingsNavigationActions(accentColor: Color, onOpenStudio: () -> Unit, onOpenControl: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        Button(
-            onClick = onOpenStudio,
-            colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-            modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.nav_personalize)) }
-        Button(
-            onClick = onOpenControl,
-            colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-            modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.nav_control_center)) }
+private fun HomeSettingsCard(accentColor: Color, context: Context, onOpenControl: () -> Unit) {
+    GlassCard(accentBorder = accentColor.copy(alpha = 0.4f)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.home_settings_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = accentColor
+            )
+            Text(stringResource(R.string.home_setting_style), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.home_setting_layout), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.home_setting_sliding), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.home_setting_lock_layout), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.home_setting_dock), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.home_setting_autofill), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.home_setting_other),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { openSettingsPage(context, Settings.ACTION_APPLICATION_SETTINGS) },
+                    modifier = Modifier.weight(1f)
+                ) { Text(stringResource(R.string.home_setting_recents), maxLines = 1) }
+                OutlinedButton(
+                    onClick = onOpenControl,
+                    modifier = Modifier.weight(1f)
+                ) { Text(stringResource(R.string.nav_control_center), maxLines = 1) }
+            }
+        }
     }
 }
 

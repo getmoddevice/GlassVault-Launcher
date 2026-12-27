@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.getmoddevice.glassvaultlauncher.R
 import com.getmoddevice.glassvaultlauncher.domain.model.AppFilterConfig
 import com.getmoddevice.glassvaultlauncher.domain.model.ClockStyle
+import com.getmoddevice.glassvaultlauncher.domain.model.GlassTintPreset
 import com.getmoddevice.glassvaultlauncher.domain.model.IconPackStyle
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherPreferences
 import com.getmoddevice.glassvaultlauncher.domain.model.LockAnimationStyle
@@ -74,6 +75,7 @@ fun StudioScreen(
     sensorPitch: Float,
     sensorRoll: Float,
     onSelectIconPack: (IconPackStyle) -> Unit,
+    onSelectGlassTint: (GlassTintPreset) -> Unit,
     onToggleParallax: (Boolean) -> Unit,
     onImportAppFilter: (Uri) -> Unit,
     onSelectHomeMesh: (MeshPreset) -> Unit,
@@ -130,6 +132,7 @@ fun StudioScreen(
             sensorPitch,
             sensorRoll,
             onSelectIconPack,
+            onSelectGlassTint,
             onToggleParallax,
             onImportAppFilter = { xmlPicker.launch(arrayOf("text/xml", "application/xml")) }
         )
@@ -231,6 +234,7 @@ private fun IconPackSettingsCard(
     sensorPitch: Float,
     sensorRoll: Float,
     onSelectIconPack: (IconPackStyle) -> Unit,
+    onSelectGlassTint: (GlassTintPreset) -> Unit,
     onToggleParallax: (Boolean) -> Unit,
     onImportAppFilter: () -> Unit
 ) {
@@ -265,6 +269,18 @@ private fun IconPackSettingsCard(
                         selected = preferences.iconPackStyle == pack,
                         onClick = { onSelectIconPack(pack) },
                         label = { Text(iconPackLabel(pack)) }
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                GlassTintPreset.entries.forEach { tint ->
+                    FilterChip(
+                        selected = preferences.glassTintPreset == tint,
+                        onClick = { onSelectGlassTint(tint) },
+                        label = { Text(glassTintLabel(tint)) }
                     )
                 }
             }
@@ -702,9 +718,23 @@ private fun WallpaperConfigCard(
 
 @Composable
 private fun iconPackLabel(style: IconPackStyle): String = when (style) {
-    IconPackStyle.VIVID_GLASS -> stringResource(R.string.pack_vivid_glass)
+    IconPackStyle.LIQUID_GLASS -> stringResource(R.string.pack_liquid_glass)
+    IconPackStyle.CRYSTAL_CLEAR -> stringResource(R.string.pack_crystal_clear)
+    IconPackStyle.SMOKED_GLASS -> stringResource(R.string.pack_smoked_glass)
     IconPackStyle.OBSIDIAN_MONO -> stringResource(R.string.pack_obsidian_mono)
-    IconPackStyle.NEON_RIM -> stringResource(R.string.pack_neon_rim)
     IconPackStyle.PASTEL_FROST -> stringResource(R.string.pack_pastel_frost)
+    IconPackStyle.VIVID_GLASS -> stringResource(R.string.pack_vivid_glass)
+    IconPackStyle.NEON_RIM -> stringResource(R.string.pack_neon_rim)
+    IconPackStyle.AURORA_GLASS -> stringResource(R.string.pack_aurora_glass)
+    IconPackStyle.VELVET_MATTE -> stringResource(R.string.pack_velvet_matte)
     IconPackStyle.ADAPTIVE_ORIGINAL -> stringResource(R.string.pack_adaptive_original)
+}
+
+@Composable
+private fun glassTintLabel(tint: GlassTintPreset): String = when (tint) {
+    GlassTintPreset.AUTO_MATCH -> stringResource(R.string.glass_tint_auto)
+    GlassTintPreset.ICE_BLUE -> stringResource(R.string.glass_tint_ice_blue)
+    GlassTintPreset.EMERALD -> stringResource(R.string.glass_tint_emerald)
+    GlassTintPreset.ROSE -> stringResource(R.string.glass_tint_rose)
+    GlassTintPreset.AMBER -> stringResource(R.string.glass_tint_amber)
 }
