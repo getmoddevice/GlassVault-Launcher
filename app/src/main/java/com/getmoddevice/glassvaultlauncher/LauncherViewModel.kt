@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.UserHandle
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
@@ -148,7 +149,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         loadDefaultAppFilter()
         observeCustomAppFilter()
         observeCooldownTicker()
-        refreshVaultInventory()
     }
 
     override fun onCleared() {
@@ -197,17 +197,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val parser = getApplication<Application>().resources.getXml(R.xml.appfilter)
                 AppFilterParser.parse(parser)
             }.onSuccess { parsed ->
-                _appFilterConfig.value = parsed
+                if (_appFilterConfig.value.mappings.isEmpty()) {
+                    _appFilterConfig.value = parsed
+                }
             }
         }
     }
 
     private fun observeCustomAppFilter() {
-        viewModelScope.launch {
-            prefsRepo.customAppFilterXmlFlow.collect { customXml ->
-                if (!customXml.isNullOrBlank()) {
-                    runCatching { AppFilterParser.parse(customXml) }
-                        .onSuccess { _appFilterConfig.value = it }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                prefsRepo.customAppFilterXmlFlow.collect { customXml ->
+                    if (!customXml.isNullOrBlank()) {
+                        runCatching { AppFilterParser.parse(customXml) }
+                            .onSuccess { _appFilterConfig.value = it }
+                    }
                 }
             }
         }
@@ -216,8 +220,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun observeCooldownTicker() {
         viewModelScope.launch {
             while (true) {
-                val until = vaultState.value.cooldownUntilEpochMs
-                val remMs = until - System.currentTimeMillis()
+                val until = vaultMeta.value.cooldownUntilEpochMs
+                val remMs = until - SystemClock.elapsedRealtime()
                 _cooldownRemainingSec.value = if (remMs > 0) ((remMs + 999L) / 1000L).toInt() else 0
                 delay(1000L)
             }
@@ -225,9 +229,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun refreshVaultInventory() {
+        if (!isVaultUnlockedState.value) return
         val decoy = isDecoyModeState.value
         viewModelScope.launch {
-            runCatching { mediaRepo.listMediaItems(decoy = decoy) }
+            mediaRepo.listMediaItemsResult(decoy = decoy)
                 .onSuccess { _vaultMedia.value = it }
                 .onFailure { _statusBanner.value = str(R.string.msg_vault_import_failed) }
             _intruderLogs.value = if (decoy) emptyList() else mediaRepo.listIntruderLogs()
@@ -235,7 +240,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setRecentsBlurred(blurred: Boolean) {
-        _isRecentsBlurred.value = blurred && vaultState.value.recentsBlurEnabled
+        _isRecentsBlurred.value = blurred && vaultMeta.value.recentsBlurEnabled
     }
 
     fun triggerLockAnimationPreview(active: Boolean) {
@@ -384,8 +389,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         runCatching {
             val stream = getApplication<Application>().contentResolver.openInputStream(uri)
                 ?: error("Unable to open XML file")
-            val bytes = stream.use { it.readBytes() }
-            require(bytes.size <= AppFilterParser.MAX_XML_BYTES) { "XML too large" }
+            val bytes = stream.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8 * 1024)
+                var total = 0
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    total += read
+                    require(total <= AppFilterParser.MAX_XML_BYTES) { "XML too large" }
+                    out.write(buf, 0, read)
+                }
+                out.toByteArray()
+            }
             val xml = String(bytes, StandardCharsets.UTF_8)
             val parsed = AppFilterParser.parse(xml)
             prefsRepo.setCustomAppFilterXml(xml)
@@ -455,9 +471,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun configureVaultLock(pin: String, pattern: String, decoyPin: String = "") = viewModelScope.launch {
-        val pinHash = if (pin.length in 4..8) crypto.hashSecret(pin) else null
+        val meta = vaultMeta.value
+        val isInitialSetup = meta.pinHash.isNullOrBlank() && meta.patternHash.isNullOrBlank()
+        if (!isInitialSetup && !isVaultUnlockedState.value) return@launch
+
+        if (pin.isNotEmpty() && (pin.length !in 4..8 || !pin.all { it.isDigit() })) {
+            _statusBanner.value = str(R.string.msg_vault_import_failed)
+            return@launch
+        }
+        if (decoyPin.isNotEmpty() && (decoyPin.length !in 4..8 || !decoyPin.all { it.isDigit() } || decoyPin == pin)) {
+            _statusBanner.value = str(R.string.msg_vault_import_failed)
+            return@launch
+        }
+
+        val pinHash = if (pin.isNotEmpty()) crypto.hashSecret(pin) else null
         val patternHash = if (pattern.length >= 4) crypto.hashSecret(pattern) else null
-        val decoyHash = if (decoyPin.length in 4..8 && decoyPin != pin) crypto.hashSecret(decoyPin) else null
+        val decoyHash = if (decoyPin.isNotEmpty()) crypto.hashSecret(decoyPin) else null
         if (pinHash == null && patternHash == null) return@launch
 
         val recoveryKey = crypto.generateRecoveryKey()
@@ -476,6 +505,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun regenerateRecoveryKey() = viewModelScope.launch {
+        if (!isVaultUnlockedState.value) return@launch
         val recoveryKey = crypto.generateRecoveryKey()
         val normalized = crypto.normalizeRecoveryKey(recoveryKey)
         val recoveryHash = crypto.hashSecret(normalized)
@@ -487,11 +517,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun attemptVaultUnlock(secret: String, isPattern: Boolean, onFailed: () -> Unit) = viewModelScope.launch {
-        if (_cooldownRemainingSec.value > 0) {
+        val meta = vaultMeta.value
+        if (meta.cooldownUntilEpochMs > SystemClock.elapsedRealtime()) {
             onFailed()
             return@launch
         }
-        val meta = vaultMeta.value
         val storedHash = if (isPattern) meta.patternHash else meta.pinHash
         val matchesReal = !storedHash.isNullOrBlank() && crypto.verifySecret(secret, storedHash)
         val matchesDecoy = !isPattern && !meta.decoyPinHash.isNullOrBlank() &&
@@ -512,8 +542,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 refreshVaultInventory()
             }
             else -> {
-                prefsRepo.recordAuthResult(success = false)
-                val newFailCount = meta.failedAttempts + 1
+                val newFailCount = prefsRepo.recordAuthResult(success = false)
                 if (meta.intruderSelfieOptIn && newFailCount >= 3) {
                     IntruderSelfieCapture.captureSilentFrontSnapshot(getApplication()) { bytes ->
                         mediaRepo.recordIntruderEvent(newFailCount, bytes)
@@ -533,11 +562,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun unlockWithRecoveryKey(keyInput: String, onFailed: () -> Unit) = viewModelScope.launch {
-        if (_cooldownRemainingSec.value > 0) {
+        val meta = vaultMeta.value
+        if (meta.cooldownUntilEpochMs > SystemClock.elapsedRealtime()) {
             onFailed()
             return@launch
         }
-        val meta = vaultMeta.value
         val normalized = crypto.normalizeRecoveryKey(keyInput)
         val ok = !meta.recoveryHash.isNullOrBlank() && crypto.verifySecret(normalized, meta.recoveryHash)
         if (ok) {
@@ -546,7 +575,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             isVaultUnlockedState.value = true
             refreshVaultInventory()
         } else {
-            prefsRepo.recordAuthResult(success = false)
+            val newFailCount = prefsRepo.recordAuthResult(success = false)
+            if (meta.intruderSelfieOptIn && newFailCount >= 3) {
+                IntruderSelfieCapture.captureSilentFrontSnapshot(getApplication()) { bytes ->
+                    mediaRepo.recordIntruderEvent(newFailCount, bytes)
+                }
+            }
             onFailed()
         }
     }
@@ -554,6 +588,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun lockVaultNow() {
         isVaultUnlockedState.value = false
         isDecoyModeState.value = false
+        _vaultMedia.value = emptyList()
+        _intruderLogs.value = emptyList()
+        _generatedRecoveryKey.value = null
     }
 
     fun saveLocalContactHint(hint: String) = viewModelScope.launch {
@@ -570,6 +607,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun importMediaIntoVault(uri: Uri) = viewModelScope.launch {
+        if (!isVaultUnlockedState.value) return@launch
         mediaRepo.importFromUri(uri, decoy = isDecoyModeState.value)
             .onSuccess {
                 refreshVaultInventory()
@@ -580,21 +618,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
     }
 
-    suspend fun loadDecryptedMediaBitmap(itemId: String): Bitmap? =
-        mediaRepo.decryptPreviewBitmap(itemId, decoy = isDecoyModeState.value)
+    suspend fun loadDecryptedMediaBitmap(itemId: String): Bitmap? {
+        if (!isVaultUnlockedState.value) return null
+        return mediaRepo.decryptPreviewBitmap(itemId, decoy = isDecoyModeState.value)
+    }
 
     fun deleteMediaItem(itemId: String) = viewModelScope.launch {
+        if (!isVaultUnlockedState.value) return@launch
         mediaRepo.deleteItem(itemId, decoy = isDecoyModeState.value)
         refreshVaultInventory()
     }
 
     fun exportVaultArchive(destUri: Uri, passphrase: String) = viewModelScope.launch {
+        if (!isVaultUnlockedState.value) return@launch
         mediaRepo.exportPortableVault(destUri, passphrase, decoy = isDecoyModeState.value)
             .onSuccess { count -> _statusBanner.value = str(R.string.msg_vault_exported, count) }
             .onFailure { _statusBanner.value = str(R.string.msg_vault_export_failed) }
     }
 
     fun importVaultArchive(sourceUri: Uri, passphrase: String) = viewModelScope.launch {
+        if (!isVaultUnlockedState.value) return@launch
         mediaRepo.importPortableVault(sourceUri, passphrase, decoy = isDecoyModeState.value)
             .onSuccess { count ->
                 refreshVaultInventory()

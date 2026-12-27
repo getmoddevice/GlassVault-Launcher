@@ -39,6 +39,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.os.PowerManager
 import android.os.UserHandle
 import android.os.UserManager
@@ -52,6 +53,7 @@ import com.getmoddevice.glassvaultlauncher.domain.model.ControlTilesState
 import com.getmoddevice.glassvaultlauncher.domain.model.LauncherAppInfo
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -338,7 +340,7 @@ class SystemControlManager(private val context: Context) {
         runCatching {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
             val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-            val target = (fraction.coerceIn(0f, 1f) * max).toInt()
+            val target = (fraction.coerceIn(0f, 1f) * max).roundToInt()
             am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
         }
     }
@@ -348,16 +350,12 @@ class SystemControlManager(private val context: Context) {
             if (Settings.System.canWrite(context)) {
                 Settings.System.putInt(
                     context.contentResolver,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-                )
-                Settings.System.putInt(
-                    context.contentResolver,
                     Settings.System.SCREEN_BRIGHTNESS,
-                    (fraction.coerceIn(0.05f, 1f) * 255f).toInt()
+                    (fraction.coerceIn(0.05f, 1f) * 255f).roundToInt()
                 )
                 true
             } else {
+                openSafeConnectivityPanel(Settings.ACTION_DISPLAY_SETTINGS)
                 false
             }
         }.getOrDefault(false)
@@ -459,6 +457,7 @@ class SensorParallaxController(
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private val accelSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private var lastFaceDownMs = 0L
+    private var wasFaceUp = false
     var flipToLockEnabled: Boolean = true
 
     fun start() {
@@ -481,7 +480,10 @@ class SensorParallaxController(
         val pitch = ((y - 4.5f) / 9.81f).coerceIn(-1f, 1f) * 10f
         onTiltChanged(pitch, -roll)
 
-        if (flipToLockEnabled && z < -8.6f) {
+        if (z > 6.0f) {
+            wasFaceUp = true
+        } else if (flipToLockEnabled && wasFaceUp && z < -8.6f) {
+            wasFaceUp = false
             val now = System.currentTimeMillis()
             if (now - lastFaceDownMs > 2500L) {
                 lastFaceDownMs = now
@@ -496,10 +498,7 @@ class SensorParallaxController(
 object BiometricAuthHelper {
     fun isBiometricSupported(context: Context): Boolean {
         val manager = BiometricManager.from(context)
-        val result = manager.canAuthenticate(
-            BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                BiometricManager.Authenticators.BIOMETRIC_WEAK
-        )
+        val result = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         return result == BiometricManager.BIOMETRIC_SUCCESS
     }
 
@@ -509,8 +508,13 @@ object BiometricAuthHelper {
         subtitle: String,
         negativeText: String,
         onSuccess: () -> Unit,
-        onError: (String) -> Unit
+        onError: (String) -> Unit,
+        cryptoObject: BiometricPrompt.CryptoObject? = null
     ) {
+        if (activity.isFinishing || activity.isDestroyed) {
+            onError("Activity unavailable")
+            return
+        }
         val executor = ContextCompat.getMainExecutor(activity)
         val prompt = BiometricPrompt(
             activity,
@@ -518,6 +522,10 @@ object BiometricAuthHelper {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     onSuccess()
+                }
+
+                override fun onAuthenticationFailed() {
+                    // Handled by system prompt UI; keep prompt open for retry.
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -529,12 +537,13 @@ object BiometricAuthHelper {
             .setTitle(title)
             .setSubtitle(subtitle)
             .setNegativeButtonText(negativeText)
-            .setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK
-            )
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
-        prompt.authenticate(info)
+        if (cryptoObject != null) {
+            prompt.authenticate(info, cryptoObject)
+        } else {
+            prompt.authenticate(info)
+        }
     }
 }
 
@@ -547,16 +556,20 @@ object IntruderSelfieCapture {
 
     @SuppressLint("MissingPermission")
     fun captureSilentFrontSnapshot(context: Context, onCaptured: (ByteArray?) -> Unit) {
+        val mainHandler = Handler(Looper.getMainLooper())
+        fun deliverOnMain(bytes: ByteArray?) {
+            mainHandler.post { onCaptured(bytes) }
+        }
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         if (!granted) {
-            onCaptured(null)
+            deliverOnMain(null)
             return
         }
 
         val camMgr = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
         if (camMgr == null) {
-            onCaptured(null)
+            deliverOnMain(null)
             return
         }
 
@@ -568,75 +581,96 @@ object IntruderSelfieCapture {
         }.getOrNull()
 
         if (frontId == null) {
-            onCaptured(null)
+            deliverOnMain(null)
             return
         }
 
+        val captureSize = runCatching {
+            val map = camMgr.getCameraCharacteristics(frontId)
+                .get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+            map?.getOutputSizes(ImageFormat.JPEG)?.minByOrNull { it.width * it.height }
+        }.getOrNull()
+
         val delivered = AtomicBoolean(false)
-        val thread = HandlerThread("IntruderCapture").apply { start() }
-        val handler = Handler(thread.looper)
-        val reader = ImageReader.newInstance(320, 240, ImageFormat.JPEG, 1)
+        var thread: HandlerThread? = null
+        var handler: Handler? = null
+        var reader: ImageReader? = null
         var activeCamera: CameraDevice? = null
+        val sessionExecutor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            Executors.newSingleThreadExecutor()
+        } else {
+            null
+        }
 
         fun finish(result: ByteArray?) {
             if (!delivered.compareAndSet(false, true)) return
-            handler.removeCallbacksAndMessages(null)
+            handler?.removeCallbacksAndMessages(null)
             runCatching { activeCamera?.close() }
-            runCatching { reader.close() }
-            runCatching { thread.quitSafely() }
-            onCaptured(result)
+            runCatching { reader?.close() }
+            runCatching { thread?.quitSafely() }
+            runCatching { sessionExecutor?.shutdown() }
+            deliverOnMain(result)
         }
 
-        handler.postDelayed({ finish(null) }, CAPTURE_TIMEOUT_MS)
+        try {
+            val startedThread = HandlerThread("IntruderCapture").apply { start() }
+            thread = startedThread
+            val bgHandler = Handler(startedThread.looper)
+            handler = bgHandler
+            val width = captureSize?.width ?: 320
+            val height = captureSize?.height ?: 240
+            val imageReader = ImageReader.newInstance(width, height, ImageFormat.JPEG, 1)
+            reader = imageReader
 
-        val sessionCallback = object : CameraCaptureSession.StateCallback() {
-            override fun onConfigured(session: CameraCaptureSession) {
-                val camera = activeCamera ?: run {
-                    finish(null)
-                    return
+            bgHandler.postDelayed({ finish(null) }, CAPTURE_TIMEOUT_MS)
+
+            val sessionCallback = object : CameraCaptureSession.StateCallback() {
+                override fun onConfigured(session: CameraCaptureSession) {
+                    val camera = activeCamera ?: run {
+                        finish(null)
+                        return
+                    }
+                    runCatching {
+                        val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
+                        req.addTarget(imageReader.surface)
+                        req.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                        session.capture(req.build(), null, bgHandler)
+                    }.onFailure {
+                        finish(null)
+                    }
                 }
-                runCatching {
-                    val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
-                    req.addTarget(reader.surface)
-                    req.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
-                    session.capture(req.build(), null, handler)
-                }.onFailure {
+
+                override fun onConfigureFailed(session: CameraCaptureSession) {
                     finish(null)
                 }
             }
 
-            override fun onConfigureFailed(session: CameraCaptureSession) {
-                finish(null)
-            }
-        }
-
-        runCatching {
             camMgr.openCamera(
                 frontId,
                 object : CameraDevice.StateCallback() {
                     override fun onOpened(camera: CameraDevice) {
                         activeCamera = camera
-                        reader.setOnImageAvailableListener({ imgReader ->
+                        imageReader.setOnImageAvailableListener({ imgReader ->
                             val image = imgReader.acquireLatestImage()
                             val bytes = image?.use { img ->
                                 val buf = img.planes[0].buffer
                                 ByteArray(buf.remaining()).also { buf.get(it) }
                             }
                             finish(bytes)
-                        }, handler)
+                        }, bgHandler)
 
                         runCatching {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && sessionExecutor != null) {
                                 val config = SessionConfiguration(
                                     SessionConfiguration.SESSION_REGULAR,
-                                    listOf(OutputConfiguration(reader.surface)),
-                                    Executors.newSingleThreadExecutor(),
+                                    listOf(OutputConfiguration(imageReader.surface)),
+                                    sessionExecutor,
                                     sessionCallback
                                 )
                                 camera.createCaptureSession(config)
                             } else {
                                 @Suppress("DEPRECATION")
-                                camera.createCaptureSession(listOf(reader.surface), sessionCallback, handler)
+                                camera.createCaptureSession(listOf(imageReader.surface), sessionCallback, bgHandler)
                             }
                         }.onFailure {
                             finish(null)
@@ -653,9 +687,9 @@ object IntruderSelfieCapture {
                         finish(null)
                     }
                 },
-                handler
+                bgHandler
             )
-        }.onFailure {
+        } catch (_: Exception) {
             finish(null)
         }
     }

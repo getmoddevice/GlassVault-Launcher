@@ -358,11 +358,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        viewModel.setRecentsBlurred(!hasFocus)
-    }
-
     override fun onPause() {
         super.onPause()
         viewModel.setRecentsBlurred(true)
