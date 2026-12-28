@@ -159,10 +159,20 @@ fun GlassAppIcon(
                 size = Size(this.size.width - 4f, this.size.height - 4f),
                 cornerRadius = radius
             )
-            // 3D Glass body gradient
+            // Translucent 3D glass shell: keep the installed app's own artwork dominant.
+            val glassOpacity = when (activeStyle) {
+                IconPackStyle.VIVID_GLASS -> 0.38f
+                IconPackStyle.OBSIDIAN_MONO -> 0.52f
+                IconPackStyle.NEON_RIM -> 0.30f
+                IconPackStyle.PASTEL_FROST -> 0.34f
+                IconPackStyle.ADAPTIVE_ORIGINAL -> 0.26f
+            }
             drawRoundRect(
                 brush = Brush.linearGradient(
-                    colors = listOf(Color(palette.baseTopArgb), Color(palette.baseBottomArgb)),
+                    colors = listOf(
+                        Color(palette.baseTopArgb).copy(alpha = glassOpacity),
+                        Color(palette.baseBottomArgb).copy(alpha = glassOpacity + 0.08f)
+                    ),
                     start = Offset(0f, 0f),
                     end = Offset(this.size.width, this.size.height)
                 ),
@@ -212,9 +222,8 @@ fun GlassAppIcon(
             Image(
                 bitmap = iconBitmap,
                 contentDescription = packageName,
-                modifier = Modifier
-                    .size(size * 0.64f)
-                    .clip(RoundedCornerShape(14.dp)),
+                // Preserve the complete original launcher artwork; glass stays around it.
+                modifier = Modifier.size(size * 0.78f),
                 contentScale = ContentScale.Fit
             )
         } else {
